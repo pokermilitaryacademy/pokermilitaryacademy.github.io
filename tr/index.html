@@ -7,12 +7,15 @@
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if(app)return;let ev=null,kapali=false;
+const say=ad=>{try{if(navigator.webdriver||localStorage.getItem('say-'+ad))return;localStorage.setItem('say-'+ad,'1');fetch('https://abacus.jasoncameron.dev/hit/pokermilitaryacademy.github.io/tr-'+ad,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}catch(e){}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(app){if(ios)say('alan');return}
+say('giren');let ev=null,kapali=false;
 const goster=(t,b)=>{if(kapali)return;yz.textContent=t;btn.hidden=!b;btn.style.display=b?'':'none';if(b)btn.textContent=b;bar.hidden=false};
 $('kurX').onclick=()=>{kapali=true;bar.hidden=true};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;goster("Kasa defterini uygulama gibi kullan:","Uygulamayı yükle")});
-btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')bar.hidden=true;else btn.style.display='none'};
-addEventListener('appinstalled',()=>{goster("Yüklendi. Artık simgesinden açabilirsin.")});
+btn.onclick=async()=>{if(!ev)return;say('tiklayan');ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')bar.hidden=true;else btn.style.display='none'};
+addEventListener('appinstalled',()=>{say('alan');goster("Yüklendi. Artık simgesinden açabilirsin.")});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))goster("Telefona yüklemek için: Paylaş düğmesi, sonra \"Ana Ekrana Ekle\".");
 })();</script>
 
@@ -199,6 +202,7 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
     <li><b>Bilgilerini koru.</b> Defteri hep aynı tarayıcıda açın. Tarayıcının site verilerini silerseniz kayıtlar da silinir. Her gün oyununuz bitince “Bilgilerimi kaydet”e basın, inen dosya sizde dursun.</li>
     <li><b>Yeni sürüm çıkınca.</b> Eskisinde “Bilgilerimi kaydet”, yenisinde “Eski sürümden bilgilerimi getir”.</li>
   </ol>
+  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">Yalnız sayfayı açan ve yükleyen sayısını sayarız. Kayıtların cihazından çıkmaz.</p>
   <div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
 <dialog id="turDlg"><h2 style="margin:0 0 10px">Turnuva türleri</h2><div id="packs"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
 <dialog id="nakitDlg"><h2 style="margin:0 0 10px">Cash game (nakit)</h2><div id="cashCols"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>

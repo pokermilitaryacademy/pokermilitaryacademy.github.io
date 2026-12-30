@@ -7,12 +7,15 @@
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if(app)return;let ev=null,kapali=false;
+const say=ad=>{try{if(navigator.webdriver||localStorage.getItem('say-'+ad))return;localStorage.setItem('say-'+ad,'1');fetch('https://abacus.jasoncameron.dev/hit/pokermilitaryacademy.github.io/en-'+ad,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}catch(e){}};
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(app){if(ios)say('alan');return}
+say('giren');let ev=null,kapali=false;
 const goster=(t,b)=>{if(kapali)return;yz.textContent=t;btn.hidden=!b;btn.style.display=b?'':'none';if(b)btn.textContent=b;bar.hidden=false};
 $('kurX').onclick=()=>{kapali=true;bar.hidden=true};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;goster("Use the tracker like an app:","Install the app")});
-btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')bar.hidden=true;else btn.style.display='none'};
-addEventListener('appinstalled',()=>{goster("Installed. You can now open it from its icon.")});
+btn.onclick=async()=>{if(!ev)return;say('tiklayan');ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')bar.hidden=true;else btn.style.display='none'};
+addEventListener('appinstalled',()=>{say('alan');goster("Installed. You can now open it from its icon.")});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))goster("To install on your phone: tap Share, then \"Add to Home Screen\".");
 })();</script>
 
@@ -199,6 +202,7 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
     <li><b>Keep your data safe.</b> Always open the tracker in the same browser. If you clear the browser's site data, your records are deleted too. Every day, when you finish playing, press “Save my data” and keep the downloaded file.</li>
     <li><b>When a new version comes out.</b> Press “Save my data” in the old one, then “Get my data from the old version” in the new one.</li>
   </ol>
+  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">We only count visits and installs. Your records never leave your device.</p>
   <div class="row" style="justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
 <dialog id="turDlg"><h2 style="margin:0 0 10px">Tournament types</h2><div id="packs"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
 <dialog id="nakitDlg"><h2 style="margin:0 0 10px">Cash games</h2><div id="cashCols"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
