@@ -1,0 +1,32 @@
+{
+ "id": "/tr/",
+ "name": "Poker Kasa Defteri",
+ "short_name": "Kasa Defteri",
+ "description": "Ücretsiz poker kasa defteri: turnuva ve cash game kayıtları, raporlar, yedek.",
+ "lang": "tr",
+ "start_url": "/tr/",
+ "scope": "/tr/",
+ "display": "standalone",
+ "background_color": "#f2f5f3",
+ "theme_color": "#0f6b47",
+ "icons": [
+  {
+   "src": "/icon/192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon/512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon/maske.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

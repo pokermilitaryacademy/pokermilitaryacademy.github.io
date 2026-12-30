@@ -1,0 +1,975 @@
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Poker Kasa Defteri</title><meta name="description" content="Ücretsiz poker kasa defteri: turnuva ve cash game kayıtları, raporlar, yedek."><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f6b47"><link rel="icon" href="../icon/192.png"><link rel="apple-touch-icon" href="../icon/180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kasa Defteri"><meta property="og:title" content="Poker Kasa Defteri"><meta property="og:description" content="Ücretsiz poker kasa defteri: turnuva ve cash game kayıtları, raporlar, yedek."></head><body>
+<div id="kurBar" hidden><span id="kurYazi"></span><button id="kurBtn"></button><button id="kurX" aria-label="Kapat">&#10005;</button></div>
+<style>#kurBar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#14211b;color:#fff;padding:10px 12px;font:500 16px 'Barlow',system-ui,sans-serif}
+#kurBar[hidden]{display:none!important}#kurBar button{font:600 16px 'Barlow',system-ui,sans-serif;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:0}
+#kurBtn{background:#e0b43a!important;color:#14211b!important}#kurX{background:transparent!important;color:#fff!important;padding:10px!important}@media print{#kurBar{display:none!important}}</style>
+<script>(()=>{const $=i=>document.getElementById(i),bar=$('kurBar'),btn=$('kurBtn'),yz=$('kurYazi');
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(app)return;let ev=null,kapali=false;
+const goster=(t,b)=>{if(kapali)return;yz.textContent=t;btn.hidden=!b;btn.style.display=b?'':'none';if(b)btn.textContent=b;bar.hidden=false};
+$('kurX').onclick=()=>{kapali=true;bar.hidden=true};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;goster("Kasa defterini uygulama gibi kullan:","Uygulamayı yükle")});
+btn.onclick=async()=>{if(!ev)return;ev.prompt();const r=await ev.userChoice;ev=null;if(r.outcome==='accepted')bar.hidden=true;else btn.style.display='none'};
+addEventListener('appinstalled',()=>{goster("Yüklendi. Artık simgesinden açabilirsin.")});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))goster("Telefona yüklemek için: Paylaş düğmesi, sonra \"Ana Ekrana Ekle\".");
+})();</script>
+
+
+<meta name="claude:search" content="Türkçe poker turnuva kasa takip programı. Turnuvalar tek tek girilir, her biri yan yana sütunda kâr, zarar, ROI ile görünür. A, B, C Sitesi, Canlı ve Hepsi sekmeleri, günlük rapor, Excel'e aktarma ve yedek.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../font/font.css">
+<style>
+/* Düzen: sekmeler, toplam şeridi, tür dökümü, yan yana turnuva sütunları (solda başlık ve toplam sabit), kayıt listesi */
+:root{--bg:#f2f5f3;--card:#fff;--ink:#14211b;--soft:#55685e;--line:#d3ddd7;--felt:#0f6b47;--on:#fff;--win:#0b7a3e;--loss:#bd2c2c;--tot:#e7efe9;
+--head:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1512;--card:#17211c;--ink:#e8f0eb;--soft:#9db0a5;--line:#2b3a32;--felt:#2fa371;--on:#06140d;--win:#55d38a;--loss:#ff7b72;--tot:#1f2d26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1512;--card:#17211c;--ink:#e8f0eb;--soft:#9db0a5;--line:#2b3a32;--felt:#2fa371;--on:#06140d;--win:#55d38a;--loss:#ff7b72;--tot:#1f2d26;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-bottom:90px}body{background:var(--bg);color:var(--ink);font:17px/1.4 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 0}
+h1,h2,.big{font-family:var(--head);font-weight:700;margin:0}
+h1{font-size:34px}h2{font-size:24px;margin:28px 0 10px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--felt);outline-offset:2px}
+.main{background:var(--felt);border-color:var(--felt);color:var(--on)}
+.add{font-size:21px;padding:14px 26px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tabs{margin-top:16px}#tnames button{flex:0 0 auto}#tnames button[aria-pressed="true"],#tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#note{margin-top:14px;padding:10px 14px;border:2px dashed var(--felt);border-radius:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:14px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.c small{display:block;color:var(--soft)}
+.big{font-size:32px;font-variant-numeric:tabular-nums}
+.w{color:var(--win)}.l{color:var(--loss)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:28px 0 10px}
+.bar h2{margin:0}
+.arrow{font-size:26px;line-height:1;padding:10px 22px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:right;white-space:nowrap}
+.cols th,.cols td{min-width:136px}
+.cols thead th{white-space:normal;vertical-align:bottom;text-align:center;font:700 20px/1.15 var(--head);max-width:170px;overflow-wrap:anywhere}
+.cols thead small{display:block;font:500 13px var(--body);color:var(--soft)}
+.cols .s1,.cols .s2{position:sticky;z-index:2;background:var(--card);text-align:left}
+.cols .s1{left:0;min-width:108px;width:108px;color:var(--soft)}
+.cols .s2{left:108px;min-width:112px;background:var(--tot);text-align:right;font-weight:600;border-right:3px solid var(--felt)}
+.cols tr.key td{font:700 24px var(--head)}
+.list{width:100%}.list td:nth-child(2),.list th:nth-child(2){text-align:left}
+.list button{padding:5px 10px;font-weight:500}
+#packs{display:block}
+.pack{flex:0 0 auto;max-width:100%}.pack h2{margin-top:4px}
+summary{cursor:pointer;font:700 24px var(--head);margin:28px 0 10px}
+.board{display:flex;gap:8px;overflow-x:auto;align-items:flex-start;padding-bottom:8px}
+.col{flex:1 0 182px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.col h3{margin:0;padding:10px;background:var(--ink);color:var(--bg);font:700 21px var(--head);text-align:center}
+.col .ch{display:flex;align-items:center;background:var(--ink);padding-right:8px}.col .ch h3{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left}.col .ch button{padding:5px 11px;font-size:14px;background:var(--loss);border-color:var(--loss);color:var(--card)}
+.col .st{padding:6px;text-align:center;background:var(--tot);font-weight:600}
+.col dl{display:grid;grid-template-columns:auto auto;margin:0;padding:8px 10px;gap:2px 8px;font-size:15px}
+.col dt{color:var(--soft)}.col dd{margin:0;text-align:right;font-weight:600}
+.rec{border-top:1px solid var(--line);padding:8px 10px;font-size:14px}.rec b{display:block}
+.rec button{padding:3px 8px;margin:4px 4px 0 0;font-weight:500}
+.az{display:block;font:500 12px var(--body);color:var(--loss)}
+#dock{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px 0;margin-top:24px;justify-content:center}
+#dock button{font-size:19px;padding:14px 22px}
+textarea{width:100%;min-height:150px;margin-top:6px;padding:10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:14px monospace}
+.kasa{margin-top:14px}
+.board .newcol{flex:0 0 92px;position:sticky;right:0;z-index:3;min-height:150px;padding:8px;font:700 21px/1.2 var(--head);box-shadow:-6px 0 10px #0004}
+#day{padding:12px 14px}#day h3{margin:0 0 4px;font:700 22px var(--head)}#day button{padding:5px 10px;font-weight:500}
+.ev{padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.ev small{display:block;color:var(--soft)}
+.yt th,.yt td{padding:6px 4px;font-size:13px}.yt th:first-child,.yt td:first-child{text-align:left}
+#yr{width:min(640px,calc(100vw - 8px));max-width:none;padding:14px 6px}
+@media (max-width:600px){#dock button{font-size:16px;padding:10px 12px}}
+.money th,.money td{min-width:104px}.money th:first-child{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:128px;color:var(--soft)}
+.money button{padding:3px 8px;font-weight:500;font-size:13px}
+#dock button.sel,#periods button.sel{background:var(--felt);border-color:var(--felt);color:var(--on)}
+#periods button{flex:1 1 56px;padding:10px 4px}
+#sesBtn.open::before{content:"● ";color:var(--win)}#sesBtn.sel.open::before{color:var(--on)}
+.tt th,.tt td{min-width:112px}.tt th:first-child{position:sticky;left:0;z-index:2;background:var(--card);text-align:left;min-width:108px;color:var(--soft)}
+.tt thead th{white-space:normal;max-width:150px;font:700 18px var(--head);text-align:center}.tt thead th:first-child{text-align:left}
+dialog#rep{width:min(980px,96vw)!important;max-width:96vw!important}#rNav{display:flex;align-items:center;justify-content:center;gap:16px;margin:14px 0 6px;font-size:24px}#rNav b{min-width:230px;text-align:center}#rNav button{font-size:28px;line-height:1;padding:8px 20px}#rNav button:disabled{opacity:.3}.rGun{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding:8px 10px;background:var(--tot);border-radius:8px;font-size:19px;font-weight:700}.rAy{display:flex;justify-content:space-between;gap:12px;margin-top:26px;padding:10px 14px;background:var(--ink);color:var(--bg);border-radius:8px;font-size:22px;font-weight:700}@media(max-width:700px){#rNav{gap:6px;font-size:19px}#rNav b{min-width:0;flex:1}#rNav button{padding:8px 14px}}
+.nav{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:10px}.nav button{padding:10px 14px}.nav button:disabled{opacity:.35;cursor:default}
+.nav input{min-width:0;flex:1;max-width:200px;text-align:center;font-weight:700;padding:9px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.gt{width:100%}.gt th,.gt td{padding:8px;font-size:14px}.gt thead th{color:var(--soft);font-weight:600}
+.gt th:first-child,.gt td:first-child{text-align:left}.gt td.nm,.gt th.nm{text-align:left;white-space:normal;min-width:130px;max-width:230px;font-weight:600}
+.gt button{padding:4px 8px;margin-right:4px;font-weight:500;font-size:13px}
+details.sm>summary{font-size:19px;margin:14px 0 8px}
+.empty{padding:24px;color:var(--soft)}
+#rep{width:min(560px,calc(100vw - 24px))}#rep button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gh{margin:12px 0 4px;font-weight:700}.ln{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid var(--line);font-size:15px}.ln b{white-space:nowrap}
+.col .gr{padding:2px 10px 8px}.col .gr .ln{font-size:14px}.col .gr .gh{font-size:15px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:#0009}
+#warn{border:3px solid var(--loss)}#stakeBtn{position:static;box-shadow:none}
+label{display:block;font-weight:600;margin-top:12px}
+label input,label select{display:block;width:100%;margin-top:4px;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#err{color:var(--loss);margin:10px 0 0}
+#toast{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:90vw}
+.dh{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline;font:700 21px var(--head);margin:14px 0 6px}.dh:first-child{margin-top:0}
+/* belirgin görünüm */
+:root{--soft:#33453c;--line:#9fb1a7}
+body{font-size:19px}
+#tabs button,header select{font-size:19px;border-width:2px}
+#tabs button[aria-pressed="true"]{background:var(--felt);border-color:var(--felt);color:var(--on)}
+body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg);border-radius:10px;padding:9px 16px;font-size:25px;margin:30px 0 12px}
+.c{border-width:2px}
+.top{border:0;background:#0f4d35;color:#fff;padding:16px 20px;border-radius:14px}.top small{color:#d6ebe0;font-size:18px}.top .big{font-size:58px;line-height:1.1;color:#fff}.top .big.w{color:#7dffb0}.top .big.l{color:#ffb0a8}
+#bankLine{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:6px;font-size:18px;color:#d6ebe0}#bankLine b{color:#fff}
+.dh{font-size:26px}.gt{font-size:17px}.gt th{color:var(--ink)}
+.gt tr.yeni td{background:#fff3c4;color:#14211b}.yn{background:#e0a800;color:#14211b;border-radius:6px;padding:2px 8px;font-size:14px;font-weight:700}
+#menu h3{margin:16px 0 8px;font:700 20px var(--head)}.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.mg button{padding:14px 10px;border-width:2px;font-size:18px}
+.nt{color:var(--soft);font-size:15px;margin:10px 0 0}
+#nakitDlg,#turDlg{width:min(900px,96vw)}#gunDlg{width:min(1180px,96vw);max-width:96vw}#menu,#nerDlg,#karneDlg{width:min(720px,96vw)}
+#dock button{font-size:22px;padding:15px 34px;border-width:2px}
+.gtop{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between;align-items:center;background:#0f4d35;color:#fff;border-radius:12px;padding:14px 20px;margin:14px 0 4px}.gtop .gv{font:700 36px var(--head);color:#fff}.gtop .gv.w{color:#7dffb0}.gtop .gv.l{color:#ffb0a8}.ag{border:3px solid var(--felt);border-radius:12px;padding:14px;margin:12px 0}.gb{display:flex;flex-wrap:wrap;gap:8px;font:600 17px var(--body)}.gb button{padding:9px 16px;border-width:2px}.gb button:disabled{opacity:.4}#gunler .yn{vertical-align:middle}
+.gt1{display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;align-items:baseline;background:var(--tot);border-radius:10px;padding:12px 16px;margin-top:10px}.gt1 b{font:700 30px var(--head)}
+#gunler .tr1 .ad{font-size:20px}#gunler .gt{width:100%}.kil{margin:0 0 14px;padding-left:26px;font-size:18px;line-height:1.45}.kil li{margin:0 0 10px}#kilDlg{width:min(720px,96vw)}.hbas{margin:18px 0 8px;font-size:21px;font-weight:700}.hks{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hk{display:flex;flex-direction:column;gap:4px;padding:14px 18px;border-radius:12px;background:#0f4d35;color:#fff;font-size:17px}.hk+.hk{background:#1d3a63}.hk .hb{font-size:21px;letter-spacing:.03em}.hk .gv{font:700 32px var(--head);color:#fff}.hk .gv.w{color:#7dffb0}.hk .gv.l{color:#ffb0a8}.hson{display:flex;justify-content:space-between;gap:12px;margin-top:8px;padding:10px 16px;background:var(--tot);border-radius:10px;font-size:19px;font-weight:600}@media(max-width:560px){.hks{grid-template-columns:1fr}}.tr1 .alt{grid-column:1/-1;font-size:18px}.alt div{display:flex;justify-content:space-between;gap:12px;max-width:420px;padding:3px 0 3px 14px}.gt tr.tb td{background:var(--tot);text-align:left;font-weight:700;font-size:16px}.gt tr.tb td:nth-child(2){text-align:right}
+.stb{display:inline-flex;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}.stb.on{border-color:var(--felt)}#tabs .stb button{border:0;border-radius:0}#tabs .stb button+button{border-left:1px solid var(--line);padding:10px 12px;color:var(--felt);font-size:20px}#tabs .stb.on button+button{background:var(--tot)}
+.tr1{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(90px,1fr) minmax(90px,1fr) auto;gap:6px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tr1 .ad{font:700 24px var(--head)}.tr1 .kz{font-size:23px;text-align:right}.tr1 .bt{display:flex;gap:8px}.tr1 .bt button{padding:8px 14px;border-width:2px}.tr1 .bt button:not(.sil):not(.kyt){color:var(--felt);border-color:var(--felt)}.tr1 .bt button:disabled{opacity:.4;cursor:default}.bos{width:54px}
+.sil{color:var(--loss);border-color:var(--loss)}
+@media(max-width:700px){.tr1{grid-template-columns:1fr auto}.tr1 .kz{grid-row:1;grid-column:2}.tr1 .bt{grid-column:1/-1}.tr1 .bt button{flex:1}.bos{display:none}.top .big{font-size:46px}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--soft:#c3d3ca;--line:#4a5f54}}
+</style>
+
+<header>
+  <h1>Kasa Kayıt Defteri <small style="font:500 14px var(--body);color:var(--soft)">Sürüm 27</small></h1>
+  <div class="row"><select id="period" aria-label="Tarih" style="padding:10px;background:var(--card);border:1px solid var(--line);border-radius:8px">
+    <option value="all">Bütün zamanlar</option>
+  </select><button id="perBtn">Ekle / Sil</button></div>
+</header>
+<nav class="row" id="tabs" aria-label="Siteler"></nav>
+<div id="note" class="row" hidden><span>Bunlar <b>örnek kayıtlar</b>, sizin sonuçlarınız değil. İlk kaydınızda silinirler.</span><button id="clearDemo">Örnekleri şimdi sil</button></div>
+
+<h2>Bugün oynadığım oyunlar</h2>
+<div class="c" id="gunler"></div>
+<div class="row" id="dock">
+  <button id="menuBtn">☰ Menü</button>
+</div>
+
+<dialog id="siteDlg"><form id="siteForm" novalidate><h2 id="siteBas" style="margin:0"></h2>
+  <label>Sitenin adı<input id="siteAd" maxlength="20" autocomplete="off" placeholder="Örnek: GGPoker"></label>
+  <p id="siteErr" role="alert" class="l" hidden></p>
+  <div class="row" style="margin-top:18px;justify-content:space-between"><button type="button" class="sil" id="siteSil">Siteyi sil</button><span class="row"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></span></div></form></dialog>
+<dialog id="perDlg"><h2 style="margin:0 0 8px">Tarih seçenekleri</h2>
+  <div id="perList"></div>
+  <form id="perForm" novalidate><h3 id="perBas" style="margin:18px 0 0"></h3>
+  <div class="two"><label>Kaç?<input id="perN" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="2"></label><label>Gün, hafta, ay, yıl<select id="perU"><option value="d">gün</option><option value="w">hafta</option><option value="m">ay</option><option value="y">yıl</option></select></label></div>
+  <p id="perErr" role="alert" class="l" hidden></p>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><button type="button" data-close>Kapat</button><span class="row"><button type="button" id="perVaz">Vazgeç</button><button class="main" type="submit" id="perOk"></button></span></div></form></dialog>
+<dialog id="yeniGun"><form id="ygForm" novalidate><h2 style="margin:0">Yeni gün</h2>
+  <label>Hangi gün oynadın?<input id="ygTarih" type="date"></label>
+  <p id="ygErr" role="alert" class="l" hidden></p>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Günü aç</button></div></form></dialog>
+<dialog id="gunDlg">
+  <div id="day"></div>
+  <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="main" id="gunEkle">+ Ekle</button><button data-close>Kapat</button></div>
+</dialog>
+
+<dialog id="menu">
+  <h2 style="margin:0 0 6px">Menü</h2>
+  <div class="mg"><button id="kilBtn">Nasıl kullanılır?</button></div>
+  <h3>Raporlar</h3>
+  <div class="mg"><button id="karneBtn">Aylık karne</button><button id="yrBtn">Yıllık rapor</button><button id="repBtn">Rapor ver</button><button id="nerBtn">Nerede kazanıyorsun?</button></div>
+  <h3>Oyun</h3>
+  <div class="mg"><button id="addBtn">+ Turnuva ekle</button><button id="turBtn">Turnuva türleri</button><button id="nakitBtn">Cash game (nakit)</button><button id="sesBtn">Seansı başlat</button><button id="fileBtn">Dosyadan yükle</button><button id="rename">Siteler</button></div>
+  <h3>Bilgilerim kaybolmasın</h3>
+  <div class="mg"><button id="backup" class="main">Bilgilerimi kaydet</button><button id="restore" class="main">Eski sürümden bilgilerimi getir</button></div>
+  <p class="nt"><b>Yeni sürüme geçerken:</b> Eski defterde “Bilgilerimi kaydet”e basın, inen dosya sizde dursun. Yeni defterde “Eski sürümden bilgilerimi getir”e basıp o dosyayı seçin.</p>
+  <div class="mg"><button id="csv">Excel'e aktar</button><button id="auto">Otomatik yedek</button></div>
+  <input type="file" id="file" hidden>
+  <input type="file" id="data" accept=".txt,.csv,.xlsx,.xls,.pdf,text/plain,text/csv,application/pdf" hidden>
+  <p class="nt" id="lastBk"></p>
+  <p class="nt" id="autoInfo"></p>
+  <p class="nt">Kayıtlar bu cihazın bu tarayıcısında durur. Tarayıcı verilerini silerseniz gider; her gün “Bilgilerimi kaydet”e basın. Tutarlar dolar ($) olarak girilir.</p>
+  <div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div>
+</dialog>
+<dialog id="kilDlg"><h2 style="margin:0 0 10px">Nasıl kullanılır?</h2>
+  <ol class="kil">
+    <li><b>Site seç.</b> Üstten oynadığınız siteye basın. Adını kalem (✎) ile değiştirebilirsiniz.</li>
+    <li><b>Oyunu yaz.</b> Bugünün altında “+ Turnuva” ya da “+ Cash game”e basın, giriş ve ödülü yazın, kaydedin.</li>
+    <li><b>Geçmiş günü yaz.</b> “+ Yeni gün”e basıp tarihi seçin.</li>
+    <li><b>Yanlış yazdıysan.</b> Oyunun yanındaki “Düzelt” ya da “Sil”e basın.</li>
+    <li><b>Kârını gör.</b> Turnuva hesabı ile cash game hesabı ayrı toplanır, günlerin altında yazar. </li>
+    <li><b>Siteleri ayrı ayrı gör.</b> Üstten hangi siteye basarsanız yalnız onu görürsünüz. Bütün siteleri birlikte görmek isterseniz “Hepsi”ne basın.</li>
+    <li><b>Rapor al.</b> Menü’de “Rapor ver”: haftalık, aylık, yıllık ya da tümü.</li>
+    <li><b>Bilgilerini koru.</b> Defteri hep aynı tarayıcıda açın. Tarayıcının site verilerini silerseniz kayıtlar da silinir. Her gün oyununuz bitince “Bilgilerimi kaydet”e basın, inen dosya sizde dursun.</li>
+    <li><b>Yeni sürüm çıkınca.</b> Eskisinde “Bilgilerimi kaydet”, yenisinde “Eski sürümden bilgilerimi getir”.</li>
+  </ol>
+  <div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
+<dialog id="turDlg"><h2 style="margin:0 0 10px">Turnuva türleri</h2><div id="packs"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
+<dialog id="nakitDlg"><h2 style="margin:0 0 10px">Cash game (nakit)</h2><div id="cashCols"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
+<dialog id="karneDlg"><h2 style="margin:0 0 10px">Aylık karne</h2><div id="card"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
+<dialog id="nerDlg"><h2 style="margin:0 0 10px">Turnuvada nerede kazanıyorsun?</h2><div id="where"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
+
+<dialog id="rep">
+  <h2 style="margin:0">Rapor</h2>
+  <div class="row" id="rDays" style="margin-top:10px"><button data-days="hafta">Haftalık</button><button data-days="ay">Aylık</button><button data-days="yil">Yıllık</button><button data-days="hep">Tümü</button></div>
+  <div id="rNav"><button id="rGeri" aria-label="Önceki">‹</button><b id="rAd" aria-live="polite"></b><button id="rIleri" aria-label="Sonraki">›</button></div>
+  <label>Hangi site?<select id="rSite"></select></label>
+  <div id="rBody" aria-live="polite"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div>
+</dialog>
+
+<dialog id="imp">
+  <h2 style="margin:0">Dosyadan ekle</h2>
+  <label>Hangi site?<select id="iSite"></select></label>
+  <p id="iStat" role="status" hidden></p>
+  <label>Satırlar (eklemeden önce kontrol edin)<textarea id="iText" placeholder="2026-10-30 23:29;Spin&amp;Gold #11 ($1);-1"></textarea></label>
+  <label style="font-weight:400"><input type="checkbox" id="iRe" checked style="display:inline;width:auto;margin-right:8px"> Aynı gün aynı turnuvaya tekrar girişleri rebuy say (Spin hariç)</label>
+  <p id="iErr" role="alert" class="l" hidden></p>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button data-close>Vazgeç</button><button class="main" id="iAdd">Ekle</button></div>
+</dialog>
+
+<dialog id="dlg">
+  <form id="form" novalidate>
+    <h2 id="dlgTitle" style="margin:0">Turnuva ekle</h2>
+    <label>Site<select id="fSite"></select></label>
+    <label>Turnuva adı<input id="fName" autocomplete="off" placeholder="Dokun, listeden seç ya da yaz"></label>
+    <div id="adKutu" hidden style="margin-top:6px;border:2px solid var(--felt);border-radius:8px;padding:8px">
+      <div class="row" style="justify-content:space-between"><button type="button" class="main" id="adEkle">+ Listeye ekle</button><button type="button" id="adKapat">Listeyi kapat</button></div>
+      <div id="adList" style="max-height:300px;overflow-y:auto;margin-top:8px"></div></div>
+    <label>Türü<select id="fType"></select></label>
+    <label id="newTypeBox" hidden>Yeni türün adı<input id="fNewType" maxlength="30" autocomplete="off"></label>
+    <div class="two">
+      <label>Giriş ücreti ($)<input id="fBuy" inputmode="decimal"></label>
+      <label>Kaç kez rebuy<input id="fRe" inputmode="numeric" placeholder="0"></label>
+      <label>Ödül ($)<input id="fPrize" inputmode="decimal" placeholder="0"></label>
+      <label>Bounty geliri ($)<input id="fBounty" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <div class="two"><label>Kaçıncı oldun?<input id="fPlace" inputmode="numeric"></label><label>Kaç kişiydi?<input id="fPlayers" inputmode="numeric"></label></div>
+    <div class="two"><label>Ödül havuzu<input id="fPool" maxlength="30" autocomplete="off"></label><label>Süre<input id="fDur" maxlength="12" placeholder="04:48" autocomplete="off"></label></div>
+    <label>T$ / bilet ödülü (kasaya eklenmez)<input id="fTicket" maxlength="30" autocomplete="off" placeholder="Bilet ya da T$8.46"></label>
+    <div class="two"><label>Giriş tarihi<input id="fDate" type="date"></label><label>Giriş saati<input id="fTime" type="time"></label>
+    <label>Ödül tarihi<input id="fPDate" type="date"></label><label>Ödül saati<input id="fPTime" type="time"></label></div>
+    <small style="color:var(--soft)">Ödül tarihini boş bırakırsanız program kendisi yazar.</small>
+    <p id="err" role="alert" hidden></p>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></div>
+  </form>
+</dialog>
+
+<dialog id="ren">
+  <form id="renForm">
+    <h2 style="margin:0">Siteler</h2>
+    <label>Yeni site ekle<input id="siteNew" maxlength="20" autocomplete="off" placeholder="Sitenin adı"></label>
+    <div id="renFields"></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></div>
+  </form>
+</dialog>
+
+<dialog id="win">
+  <form id="winForm" novalidate>
+    <h2 style="margin:0">Sonuç gir</h2>
+    <p id="winName"></p>
+    <div class="two"><label>Kaçıncı oldun?<input id="wPlace" inputmode="numeric"></label><label>Kaç kişiydi?<input id="wPlayers" inputmode="numeric"></label></div>
+    <label>Ödül ($)<input id="wPrize" inputmode="decimal" placeholder="0"></label>
+    <label>Bounty geliri ($)<input id="wBounty" inputmode="decimal" placeholder="0"></label>
+    <p id="wErr" role="alert" class="l" hidden></p>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></div>
+  </form>
+</dialog>
+
+<dialog id="yr">
+  <h2 style="margin:0">Yıllık rapor</h2>
+  <div class="two"><label>Yıl<select id="yYear"></select></label><label>Site<select id="ySite"></select></label></div>
+  <div class="scroll" id="yBody" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div>
+</dialog>
+
+<dialog id="typ">
+  <h2 style="margin:0">Yeni turnuva ekle</h2>
+  <form id="typForm" novalidate>
+    <label>Turnuva çeşidinin adı<input id="typName" maxlength="30" autocomplete="off" placeholder="Örnek: Freezeout"></label>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-close>Kapat</button><button class="main" type="submit">Ekle</button></div>
+  </form>
+  <div id="typList" style="margin-top:12px"></div>
+</dialog>
+
+<dialog id="out">
+  <h2 id="outTitle" style="margin:0"></h2>
+  <p id="outInfo"></p>
+  <div class="row"><button class="main" id="outDl">İndir</button><button id="outShare">Paylaş / Drive'a gönder</button><button id="outCopy">Kopyala</button></div>
+  <label style="font-weight:400">İndirme başlamazsa “Paylaş” ya da “Kopyala”yı kullanın.<textarea id="outText" readonly style="min-height:90px"></textarea></label>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button data-close>Kapat</button></div>
+</dialog>
+
+<dialog id="res">
+  <h2 style="margin:0">Eski sürümden bilgilerimi getir</h2>
+  <p>Eski defterde “Bilgilerimi kaydet” ile indirdiğiniz dosyayı seçin. Adı “kasa-yedek” ile başlar.</p>
+  <div class="row" style="margin-top:12px"><button class="main" id="resPick">Dosyayı seç</button></div>
+  <label>ya da kopyaladığınız metni buraya yapıştırın<textarea id="resText"></textarea></label>
+  <p id="resErr" role="alert" class="l" hidden></p>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button data-close>Vazgeç</button><button class="main" id="resGo">Metinden yükle</button></div>
+</dialog>
+
+<dialog id="ask">
+  <h2 style="margin:0 0 8px">Emin misin?</h2>
+  <p id="askText" style="margin-top:0"></p>
+  <div class="row" style="justify-content:flex-end"><button data-close>Vazgeç</button><button class="main" id="askYes"></button></div>
+</dialog>
+<dialog id="cDlg"><form id="cForm" novalidate><h2 id="cTitle" style="margin:0"></h2>
+<label>Masa (küçük / büyük blind)<select id="cStk"></select></label>
+<label>Site<select id="cSite"></select></label>
+<div class="two"><label>Masaya koyduğun ($)<input id="cBuy" inputmode="decimal"></label><label>Kalktığın ($)<input id="cOut" inputmode="decimal"></label>
+<label>Tarih<input id="cDate" type="date"></label><label>Saat<input id="cTime" type="time"></label></div>
+<label>Kaç dakika oynadın?<input id="cMin" inputmode="numeric"></label>
+<p id="cErr" role="alert" class="l" hidden></p>
+<div class="row" style="justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></div></form></dialog>
+<dialog id="sDlg"><form id="sForm" novalidate><h2 style="margin:0">Masa ekle</h2>
+<div class="two"><label>Küçük blind ($)<input id="sSb" inputmode="decimal" placeholder="2"></label><label>Büyük blind ($)<input id="sBb" inputmode="decimal" placeholder="5"></label></div>
+<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Ekle</button></div></form></dialog>
+<dialog id="bDlg"><form id="bForm" novalidate><h2 style="margin:0">Cashback ekle</h2>
+<label>Site<select id="bSite"></select></label><label>Tutar ($)<input id="bAmt" inputmode="decimal"></label><label>Tarih<input id="bDate" type="date"></label>
+<div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" data-close>Vazgeç</button><button class="main" type="submit">Kaydet</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+(()=>{
+const KEY='kasa-kayit-defteri-1';
+const BASE=['Bounty Hunter','Deep Stack','Hyper','Turbo','Satellite','Spin','Normal'];
+const low=x=>String(x).trim().toLocaleLowerCase('tr');
+const types=()=>[...new Set([...BASE.filter(t=>!(S.gone||[]).includes(t)),...(S.types||[]),...S.rows.map(r=>r.type)])];
+function addType(name){name=name.trim().replace(/\s+/g,' ');if(!name)return '';const old=types().find(t=>low(t)===low(name));if(old)return old;const base=BASE.find(t=>low(t)===low(name));if(base){S.gone=(S.gone||[]).filter(t=>t!==base);return base}S.types=[...(S.types||[]),name];return name}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let S={sites:['A Sitesi','B Sitesi','C Sitesi','Canlı'],rows:[],moves:[],types:[],sessions:[],cash:[],backs:[],stakes:[[.01,.02],[.02,.04],[.02,.05]].map(([sb,bb],i)=>({id:'s'+i,sb,bb}))},isDemo=false,tab=0,editing=null;
+function valid(o){if(!o||!Array.isArray(o.sites)||!o.sites.length||!Array.isArray(o.rows))return false;
+  const site=i=>Number.isInteger(i)&&i>=0&&i<o.sites.length;
+  return (o.types===undefined||Array.isArray(o.types))&&(o.sessions===undefined||Array.isArray(o.sessions))&&o.rows.every(r=>r&&typeof r.name==='string'&&site(r.site)&&[r.buy,r.re,r.prize,r.bounty].every(Number.isFinite))&&(o.moves===undefined||Array.isArray(o.moves)&&o.moves.every(m=>m&&Number.isFinite(m.amt)&&site(m.site)))}
+function fix(o){o.moves=o.moves||[];
+  const okn=x=>x&&Number.isInteger(x.site)&&x.site>=0&&x.site<o.sites.length;
+  o.stakes=(Array.isArray(o.stakes)?o.stakes:[[.01,.02],[.02,.04],[.02,.05]].map(([sb,bb],i)=>({id:'s'+i,sb,bb}))).filter(s=>s&&Number.isFinite(s.sb)&&Number.isFinite(s.bb)).map(s=>({id:String(s.id).replace(/[^\w-]/g,''),sb:s.sb,bb:s.bb}));
+  o.cash=(Array.isArray(o.cash)?o.cash:[]).filter(c=>okn(c)&&Number.isFinite(c.buy)&&Number.isFinite(c.out)).map(c=>({...c,id:String(c.id),date:String(c.date),time:String(c.time||'')}));
+  o.backs=(Array.isArray(o.backs)?o.backs:[]).filter(c=>okn(c)&&Number.isFinite(c.amt)).map(c=>({...c,id:String(c.id),date:String(c.date)}));
+  if(!o.types){['GGPoker','PokerStars','CoinPoker'].forEach((n,i)=>{if(o.sites[i]===n)o.sites[i]='ABC'[i]+' Sitesi'});o.rows.forEach(r=>{if(r.type==='Normal'&&/spin/i.test(r.name))r.type='Spin'});o.types=[]}
+  if(o.periods!==undefined)o.periods=Array.isArray(o.periods)?[...new Set(o.periods.map(String).filter(v=>/^(0|d?[1-9]\d{0,4})$/.test(v)))]:undefined;
+  for(const k of ['names','noNames'])o[k]=(Array.isArray(o[k])?o[k]:[]).map(String);
+  o.types=o.types.map(String);o.gone=(Array.isArray(o.gone)?o.gone:[]).filter(t=>BASE.includes(t));o.sessions=(o.sessions||[]).filter(x=>x&&Number.isFinite(x.start)).map(x=>({id:String(x.id),start:x.start,end:Number.isFinite(x.end)?x.end:null}));return o}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(valid(o))S=fix(o)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('KAYDEDİLEMEDİ: saklama alanı dolu ya da kapalı. Sayfayı kapatmadan “Bilgilerimi kaydet”e basın.'),50)}writeAuto()}
+let handle=null,writing=Promise.resolve();
+const canAuto=!window.claude&&!!window.showSaveFilePicker;
+const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('kasa-kayit-defteri-yedek',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onerror=()=>no(q.error);q.onsuccess=()=>{const r=fn(q.result.transaction('h',mode).objectStore('h'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}});
+const autoInfo=t=>$('autoInfo').textContent=t;
+function writeAuto(){
+  if(!handle||isDemo)return;
+  writing=writing.then(async()=>{
+    const o={mode:'readwrite'};
+    if(await handle.queryPermission(o)!=='granted'&&await handle.requestPermission(o)!=='granted')throw 0;
+    const w=await handle.createWritable();await w.write(JSON.stringify(S));await w.close();
+    autoInfo('Otomatik yedek açık: '+handle.name+' dosyasına yazıldı.');
+  }).catch(()=>autoInfo('Otomatik yedek yazılamadı. “Otomatik yedeği aç” düğmesine yeniden basın.'));
+}
+const DAY=864e5,p2=n=>String(n).padStart(2,'0');
+const dstr=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const tstr=ms=>{const d=new Date(ms);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const stamp=()=>{const n=Date.now();return {d:dstr(n),t:tstr(n)}};
+const openSes=()=>S.sessions.find(x=>x.end===null);
+const sesOf=id=>id&&S.sessions.find(x=>x.id===id);
+const eff=r=>{const x=r.sid&&sesOf(r.sid);return x?dstr(x.start):String(r.date)};
+const sidFor=(d,t)=>{if(!t)return undefined;const ms=new Date(d+'T'+String(t).padStart(5,'0')).getTime();return S.sessions.find(x=>ms>=x.start-59999&&ms<=(x.end??x.start+DAY))?.id};
+function expire(){const o=openSes();if(o&&Date.now()-o.start>=DAY){o.end=o.start+DAY;if(!isDemo)save();return true}return false}
+function startSes(){const x={id:uid(),start:Date.now(),end:null};S.sessions.push(x);return x}
+const dm=d=>String(d).split('-').reverse().join('.');
+const rank=r=>r.place?r.place+'.'+(r.players?' ('+r.players+' kişi)':''):r.players?r.players+' kişi':'';
+const count=v=>{v=String(v).trim();if(!v)return 0;return /^\d{1,7}$/.test(v)?Number(v):NaN};
+const bankOf=f=>stats(S.rows.filter(f)).profit+extra(f);
+
+const num=s=>{s=String(s).trim().replace(/[$\s]/g,'');if(!s)return 0;
+  if(/^\d{1,3}(,\d{3})+\.\d+$/.test(s))s=s.replace(/,/g,'');
+  else if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return /^\d+(\.\d+)?$/.test(s)?Number(s):NaN};
+const fmt=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:Number.isInteger(Math.round(n*100)/100)?0:2,maximumFractionDigits:2});
+const money=n=>'$'+fmt(n);
+const signed=n=>(n>0.001?'+':n<-0.001?'−':'')+'$'+fmt(Math.abs(n));
+const cls=n=>n>0.001?'w':n<-0.001?'l':'';
+function stats(rows){
+  const s={n:0,cost:0,win:0,re:0,itm:0};
+  for(const r of rows){if(!r.o)s.n++;s.cost+=r.buy*(1+r.re);s.win+=r.prize+r.bounty;s.re+=r.re;if(r.prize>0)s.itm++}
+  s.profit=s.win-s.cost;s.roi=s.cost?s.profit/s.cost*100:null;return s;
+}
+const roi=s=>s.roi===null?'–':(s.roi>0?'+':s.roi<0?'−':'')+'%'+Math.abs(Math.round(s.roi));
+const card=(title,s)=>`<div class="c"><small>${esc(title)} · ${s.n} turnuva</small><div class="big ${cls(s.profit)}">${signed(s.profit)}</div><small>ROI ${roi(s)}</small></div>`;
+
+function groups(rows,withSite){
+  const map=new Map();
+  for(const r of rows){const k=r.site+'|'+r.name.toLocaleLowerCase('tr');if(!map.has(k))map.set(k,[]);map.get(k).push(r)}
+  const all=[...map.values()].map(a=>({name:a[0].name+(withSite?' · '+S.sites[a[0].site]:''),...stats(a)}));
+  const part=(title,list)=>`<div class="gh">${title}</div>${list.length?list.map(g=>`<div class="ln"><span>${esc(g.name)} · ${g.n+g.re} giriş${g.n<20?' <small style="color:var(--soft)">(az veri)</small>':''}</span><b class="${cls(g.profit)}">${signed(g.profit)}</b></div>`).join(''):'<div class="ln">Yok</div>'}`;
+  const even=all.filter(g=>!cls(g.profit));
+  return part('Kâr ettiren turnuvalar',all.filter(g=>cls(g.profit)==='w').sort((a,b)=>b.profit-a.profit))+part('Zarar ettiren turnuvalar',all.filter(g=>cls(g.profit)==='l').sort((a,b)=>a.profit-b.profit))+(even.length?part('Başa baş',even):'');
+}
+let repTur='ay',repGeri=0;
+function repAra(){
+  if(repTur==='hep')return {a:'',z:'9999',ad:'Bütün zamanlar'};
+  const t=today(),y=+t.slice(0,4),m=+t.slice(5,7)-1,g=+t.slice(8,10),iso=(...x)=>new Date(Date.UTC(...x)).toISOString().slice(0,10);
+  if(repTur==='yil'){const k=String(y-repGeri);return {a:k+'-01-01',z:k+'-12-31',ad:k+' yılı'}}
+  if(repTur==='ay'){const a=iso(y,m-repGeri,1);return {a,z:iso(y,m-repGeri+1,0),ad:MONTHS[+a.slice(5,7)-1]+' '+a.slice(0,4)}}
+  const p=g-(new Date(t+'T00:00Z').getUTCDay()+6)%7-repGeri*7,a=iso(y,m,p),z=iso(y,m,p+6),k=x=>+x.slice(8,10)+' '+MONTHS[+x.slice(5,7)-1];
+  return {a,z,ad:k(a)+' – '+k(z)+' '+z.slice(0,4)};
+}
+function report(){
+  const v=$('rSite').value,{a,z,ad}=repAra(),site=c=>v==='all'||c.site===+v,ic=d=>repTur==='hep'||d>=a&&d<=z;
+  const rows=S.rows.filter(r=>site(r)&&ic(eff(r))),cash=S.cash.filter(c=>site(c)&&ic(c.date)),backs=S.backs.filter(c=>site(c)&&ic(c.date));
+  const t=stats(rows),cg=cash.reduce((x,c)=>x+cp(c),0),cb=backs.reduce((x,c)=>x+c.amt,0),renk=n=>`<span class="${cls(n)}">${signed(n)}</span>`;
+  document.querySelectorAll('#rDays button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.days===repTur));
+  $('rAd').textContent=ad;$('rGeri').hidden=$('rIleri').hidden=repTur==='hep';$('rIleri').disabled=repGeri<=0;
+  $('rGeri').disabled=!(S.rows.some(r=>site(r)&&eff(r)<a)||S.cash.some(c=>site(c)&&c.date<a)||S.backs.some(c=>site(c)&&c.date<a));
+  const gun=new Map(),koy=(d,k,c)=>{if(!gun.has(d))gun.set(d,{rows:[],cash:[],backs:[]});gun.get(d)[k].push(c)};
+  rows.forEach(r=>koy(eff(r),'rows',r));cash.forEach(c=>koy(c.date,'cash',c));backs.forEach(c=>koy(c.date,'backs',c));
+  const kz=q=>stats(q.rows).profit+q.cash.reduce((x,c)=>x+cp(c),0)+q.backs.reduce((x,c)=>x+c.amt,0),st=c=>v==='all'?' <small>'+esc(S.sites[c.site])+'</small>':'';
+  const gunler=[...gun.keys()].sort(),ayli=repTur==='yil'||repTur==='hep',ayT=new Map();
+  if(ayli)gunler.forEach(d=>ayT.set(d.slice(0,7),(ayT.get(d.slice(0,7))||0)+kz(gun.get(d))));
+  let son='';
+  const liste=gunler.map(d=>{const q=gun.get(d),k=d.slice(0,7),bas=ayli&&k!==son&&okD(d)?`<div class="rAy"><span>${MONTHS[+k.slice(5)-1]} ${k.slice(0,4)}</span><b>${signed(ayT.get(k))}</b></div>`:'';son=k;
+    return bas+`<div class="rGun"><span>${okD(d)?uzun(d):esc(d)}</span><b>${renk(kz(q))}</b></div><div class="scroll"><table class="gt"><thead><tr><th>Saat</th><th class="nm">Oyun</th><th>Giriş</th><th>Ödül</th><th>Kâr/Zarar</th><th></th></tr></thead><tbody>${satirlar(q,st,null,true)}</tbody></table></div>`}).join('');
+  $('rBody').innerHTML=(isDemo?'<p><b>Örnek kayıtlar</b></p>':'')+(gunler.length?liste+hesapKutu({rows,cash,backs},ad+' toplamı · '+gunler.length+' gün')+(rows.length?groups(rows,v==='all')+`<div class="gh">Turnuva ayrıntısı</div>`+[['Turnuva girişi',(t.n+t.re)+' kez'],['Giriş parası',money(t.cost)],['Alınan ödül',money(t.win)],['Turnuva kâr / zarar',renk(t.profit)],['ROI',`<span class="${cls(t.profit)}">${roi(t)}</span>`]].map(([x,b])=>`<div class="ln"><span>${x}</span><b>${b}</b></div>`).join(''):''):'<div class="empty">Bu sürede kayıt yok.</div>');
+}
+
+const few=n=>n<20?'<span class="az">az veri</span>':'';
+const table=(heads,cols,total)=>{
+  const lines=[['Kâr / Zarar',s=>signed(s.profit),true],['ROI',s=>roi(s),true],['Kaç kez oynandı',s=>s.n],['Kaç giriş',s=>s.n+s.re],['Giriş parası',s=>money(s.cost)],['Alınan ödül',s=>money(s.win)],['Rebuy',s=>s.re],['Ödül aldı',s=>s.itm+' kez']];
+  return `<table class="cols"><thead><tr><th class="s1"></th><th class="s2">${total}</th>${heads.join('')}</tr></thead><tbody>${lines.map(([label,f,key])=>`<tr class="${key?'key':''}"><th class="s1">${label}</th><td class="s2 ${key?cls(cols.t.profit):''}">${f(cols.t)}</td>${cols.c.map(c=>`<td class="${key?cls(c.profit):''}">${f(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`};
+const inPeriod=d=>{const p=$('period').value;if(p==='all')return true;const t=today();if(p==='0')return String(d).startsWith(t.slice(0,7));
+  if(p[0]==='d'){const a=new Date(new Date(t+'T00:00Z')-p.slice(1)*DAY).toISOString().slice(0,10);return String(d)>a&&String(d)<=t}
+  const n=+t.slice(0,4)*12+ +t.slice(5,7)-1-p,y=Math.floor(n/12),m=n%12+1,g=Math.min(+t.slice(8,10),new Date(Date.UTC(y,m,0)).getUTCDate());return String(d)>y+'-'+p2(m)+'-'+p2(g)&&String(d)<=t};
+
+function render(){
+  expire();if(tab!=='all'&&tab>=S.sites.length)tab='all';
+  $('sesBtn').textContent=openSes()?'Seansı bitir':'Seansı başlat';
+  $('note').hidden=!isDemo;
+  $('tabs').innerHTML=S.sites.map((n,i)=>`<span class="stb${tab===i?' on':''}"><button data-tab="${i}" aria-pressed="${tab===i}">${esc(n)}</button><button data-sed="${i}" aria-label="${esc(n)} adını değiştir ya da sil" title="Adını değiştir ya da sil">✎</button></span>`).join('')+`<button data-tab="all" aria-pressed="${tab==='all'}">Hepsi</button><button data-addsite>+ Site ekle</button>`;
+  const mine=r=>tab==='all'||r.site===tab;
+  const rows=S.rows.filter(r=>mine(r)&&inPeriod(eff(r))),t=stats(rows);
+
+  $('packs').innerHTML=types().map(y=>{const x=stats(rows.filter(r=>r.type===y));
+    return `<div class="tr1"><b class="ad">${esc(y)}</b><span class="nk">${x.n?x.n+' kez':'oynanmadı'}</span><b class="kz ${cls(x.profit)}">${x.n?signed(x.profit):'–'}</b><span class="bt"><button class="kyt" data-tac="${esc(y)}"${x.n?'':' disabled'}>Kayıtlar</button><button data-tekle="${esc(y)}">+ Ekle</button><button class="sil" data-tydel="${esc(y)}">Sil</button></span></div>`}).join('')+'<button class="main" data-newtype style="margin:12px 0 4px">+ Yeni tür ekle</button>';
+  gunCiz();kayitCiz();if($('rep').open)report();
+  cashRender(mine);summary();
+  $('sesBtn').classList.toggle('open',!!openSes());
+}
+function events(r){
+  const a=[],add=(d,t,label,amt)=>a.push({d:String(d),t:String(t||''),label,amt,r});
+  const re=r.ret||[];
+  if(!r.o)add(r.date,r.time,'giriş',-r.buy);
+  for(let i=0;i<r.re;i++)add(re[i]?.d||r.date,re[i]?.t||r.time,'rebuy',-r.buy);
+  if(r.prize)add(r.pdate||r.date,r.ptime||r.time,'ödül',r.prize);
+  if(r.bounty)add(r.bdate||r.date,r.btime||r.time,'bounty',r.bounty);
+  return a;
+}
+let yeniId=null,acik=null;
+/* bir türün, masanın ya da cashback'in kayıtları */
+const kayitlar=()=>{const {k,v}=acik,f=(c,d)=>(tab==='all'||c.site===tab)&&inPeriod(d);
+  return k==='tur'?S.rows.filter(r=>r.type===v&&f(r,eff(r))):k==='cash'?S.cash.filter(c=>c.stake===v&&f(c,c.date)):S.backs.filter(c=>f(c,c.date))};
+const acikAd=()=>acik.k==='tur'?acik.v:acik.k==='cash'?'Cash game '+stakeName(S.stakes.find(s=>s.id===acik.v)):'Cashback';
+function kayitCiz(){
+  if(!acik)return;const {k}=acik,a=kayitlar().sort((p,q)=>(q.date+' '+(q.time||'')).localeCompare(p.date+' '+(p.time||''))),open=openSes(),site=r=>tab==='all'?`<td>${esc(S.sites[r.site])}</td>`:'',sh=tab==='all'?'<th>Site</th>':'';
+  const v=k==='tur'?stats(a).profit:k==='cash'?a.reduce((x,c)=>x+cp(c),0):a.reduce((x,c)=>x+c.amt,0),bt=(e,d,id)=>`${e?`<button data-${e}="${esc(id)}">Düzelt</button> `:''}<button data-${d}="${esc(id)}">Sil</button>`;
+  const tr=r=>{const z=stats([r]),won=[z.win?money(z.win):'',r.ticket?esc(r.ticket):''].filter(Boolean).join(' + ')||'–';
+    return `<tr${r.id===yeniId?' class="yeni"':''}><td>${dm(r.date)} ${esc(r.time||'')}</td>${site(r)}<td class="nm">${r.id===yeniId?'<span class="yn">YENİ</span> ':''}${esc(r.name)}</td><td>${money(r.buy)}</td><td>${r.re?r.re+' (+'+money(r.re*r.buy)+')':'–'}</td><td>${rank(r)?esc(rank(r)):'–'}</td><td>${won}</td><td class="${cls(z.profit)}"><b>${signed(z.profit)}</b></td><td style="text-align:left">${open&&r.sid===open.id?`<button data-win="${esc(r.id)}">Sonuç gir</button> <button data-re="${esc(r.id)}">+ Rebuy</button> `:''}${bt('edit','del',r.id)}</td></tr>`};
+  const bas=k==='tur'?`<th>Tarih</th>${sh}<th class="nm">Turnuva</th><th>Buy-in</th><th>Rebuy</th><th>Sıra</th><th>Ödülüm</th><th>Kâr/Zarar</th><th></th>`:k==='cash'?`<th>Tarih</th>${sh}<th>Koyduğun</th><th>Kalktığın</th><th>Dakika</th><th>Kâr/Zarar</th><th></th>`:`<th>Tarih</th>${sh}<th>Tutar</th><th></th>`;
+  const sat=k==='tur'?tr:k==='cash'?c=>`<tr><td>${dm(c.date)} ${esc(c.time||'')}</td>${site(c)}<td>${money(c.buy)}</td><td>${money(c.out)}</td><td>${c.mins||'–'}</td><td class="${cls(cp(c))}"><b>${signed(cp(c))}</b></td><td>${bt('cedit','cdel',c.id)}</td></tr>`:c=>`<tr><td>${dm(c.date)}</td>${site(c)}<td><b>${money(c.amt)}</b></td><td>${bt('','bdel',c.id)}</td></tr>`;
+  $('day').innerHTML=`<div class="dh"><span>${esc(acikAd())} · ${a.length} kayıt</span><span class="${cls(v)}">${signed(v)}</span></div>`+(a.length?`<div class="scroll"><table class="gt"><thead><tr>${bas}</tr></thead><tbody>${a.map(sat).join('')}</tbody></table></div>`:'<div class="empty">Kayıt yok. Eklemek için “+ Ekle”ye bas.</div>');
+}
+function kayitAc(k,v){acik={k,v};kayitCiz();$('gunDlg').showModal();$('gunDlg').scrollTop=0}
+/* oynanan günler: açık gün üstte, öbürleri tek satır */
+let ACG=null,hepsiGun=false;
+const acikG=()=>ACG||(ACG=new Set([buGun()])),gunAc=d=>{if(d===gizli)gizli=null;return acikG().add(d)};let gizli=null;
+const HG=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d),uzun=d=>+d.slice(8,10)+' '+MONTHS[+d.slice(5,7)-1]+' '+d.slice(0,4)+' '+HG[new Date(d+'T00:00Z').getUTCDay()];
+const buGun=()=>{const o=openSes();return o?dstr(o.start):today()};
+function gunKayit(d){const f=(c,k)=>(tab==='all'||c.site===tab)&&k===d,rows=S.rows.filter(r=>f(r,eff(r))),cash=S.cash.filter(c=>f(c,c.date)),backs=S.backs.filter(c=>f(c,c.date));
+  return {rows,cash,backs,n:rows.length+cash.length,hep:rows.length+cash.length+backs.length,v:stats(rows).profit+cash.reduce((x,c)=>x+cp(c),0)+backs.reduce((x,c)=>x+c.amt,0)}}
+const satir=(id,t,ad,g,o,v,bt)=>`<tr${id===yeniId?' class="yeni"':''}><td>${esc(t||'–')}</td><td class="nm">${id===yeniId?'<span class="yn">YENİ</span> ':''}${ad}</td><td>${g}</td><td>${o}</td><td class="${cls(v)}"><b>${signed(v)}</b></td><td style="text-align:left">${bt}</td></tr>`;
+const kzYaz=v=>(v>0.001?'Kâr ':v<-0.001?'Zarar ':'')+signed(v);
+function hesapKutu(q,baslik){
+  const t=stats(q.rows),top=(a,k)=>a.reduce((x,c)=>x+c[k],0),cg=q.cash.reduce((x,c)=>x+cp(c),0),cb=top(q.backs,'amt');
+  const kutu=(ad,n,g,o,v)=>`<div class="hk"><b class="hb">${ad}</b><span>${n?`${n} oyun · giriş ${money(g)} · ödül ${money(o)}`:'Oynanmadı'}</span><b class="gv ${cls(v)}">${n?kzYaz(v):'–'}</b></div>`;
+  return `<div class="hbas">${baslik}</div><div class="hks">${kutu('TURNUVA HESABI',q.rows.length,t.cost,t.win,t.profit)}${kutu('CASH GAME HESABI',q.cash.length,top(q.cash,'buy'),top(q.cash,'out'),cg)}</div>`+
+    (q.backs.length?`<div class="hson"><span>Cashback</span><b class="${cls(cb)}">${signed(cb)}</b></div>`:'')+`<div class="hson"><span>Turnuva + cash game${q.backs.length?' + cashback':''} toplamı</span><b class="${cls(t.profit+cg+cb)}">${kzYaz(t.profit+cg+cb)}</b></div>`;
+}
+const gunTur=q=>[['Turnuva',q.rows.length,stats(q.rows).profit,'oyun'],['Cash game',q.cash.length,q.cash.reduce((a,c)=>a+cp(c),0),'oyun'],['Cashback',q.backs.length,q.backs.reduce((a,c)=>a+c.amt,0),'kez']].filter(x=>x[1]);
+const satirlar=(q,st,open,sira)=>{const gt=gunTur(q),bas=gt.length>1,ciz=(ad,l)=>{if(!l.length)return '';const g=gt.find(x=>x[0]===ad);return (bas?`<tr class="tb"><td colspan="4">${ad} · ${g[1]} ${g[3]}</td><td class="${cls(g[2])}"><b>${signed(g[2])}</b></td><td></td></tr>`:'')+l.sort((p,z)=>p[0].localeCompare(z[0])).map(p=>p[1]).join('')};
+  return ciz('Turnuva',q.rows.map(r=>{const z=stats([r]);return [r.date+(r.time||''),satir(r.id,r.time,esc(r.name)+st(r)+(sira&&rank(r)?'<br><small>Sıra: '+esc(rank(r))+'</small>':''),money(z.cost)+(r.re?` (${r.re} rebuy)`:''),z.win?money(z.win):r.ticket?esc(r.ticket):'–',z.profit,`${open&&r.sid===open.id?`<button data-win="${esc(r.id)}">Sonuç gir</button> <button data-re="${esc(r.id)}">+ Rebuy</button> `:''}<button data-edit="${esc(r.id)}">Düzelt</button> <button data-del="${esc(r.id)}">Sil</button>`)]}))+
+    ciz('Cash game',q.cash.map(c=>{const s=S.stakes.find(k=>k.id===c.stake);return [c.date+(c.time||''),satir(c.id,c.time,'Cash game '+(s?stakeName(s):'')+st(c),money(c.buy),money(c.out),cp(c),`<button data-cedit="${esc(c.id)}">Düzelt</button> <button data-cdel="${esc(c.id)}">Sil</button>`)]}))+
+    ciz('Cashback',q.backs.map(c=>[c.date+'~',satir(c.id,'','Cashback'+st(c),'–',money(c.amt),c.amt,`<button data-bdel="${esc(c.id)}">Sil</button>`)]))};
+function gunCiz(){
+  const b=buGun(),AC=acikG(),m=c=>tab==='all'||c.site===tab,gl=[...new Set([...S.rows.filter(m).map(eff),...S.cash.filter(m).map(c=>c.date),...S.backs.filter(m).map(c=>c.date),...(gizli===b?[]:[b]),...AC])].filter(okD).sort(),no=k=>gl.filter(z=>z.slice(0,7)===k.slice(0,7)&&z<=k).length;
+  const open=openSes(),st=c=>tab==='all'?' <small>'+esc(S.sites[c.site])+'</small>':'';
+  const kart=d=>{const q=gunKayit(d),x=stats(q.rows),sat=satirlar(q,st,open);
+  return `<div class="ag" data-gun="${d}"><div class="dh"><span>${no(d)}. gün · ${uzun(d)}${d===b?' <span class="yn">BUGÜN</span>':''}</span><span class="gb"><button class="main" data-goyun="${d}">+ Turnuva</button><button class="main" data-gcash="${d}">+ Cash game</button><button class="sil" data-gsil="${d}">Günü sil</button><button data-gkap="${d}">Kapat</button></span></div>`+
+    (sat?`<div class="scroll"><table class="gt"><thead><tr><th>Saat</th><th class="nm">Oyun</th><th>Giriş</th><th>Ödül</th><th>Kâr/Zarar</th><th></th></tr></thead><tbody>${sat}</tbody></table></div>`:`<div class="empty">${d===b?'Bugün henüz oyun yazmadın.':'Bu güne henüz oyun yazmadın.'} “+ Turnuva” ya da “+ Cash game”e bas.</div>`)+
+    `<div class="gt1"><span>${gunTur(q).length>1?'Günün toplamı · ':''}${q.n} oyun · giriş ${money(x.cost+q.cash.reduce((a,c)=>a+c.buy,0))} · ödül ${money(x.win+q.cash.reduce((a,c)=>a+c.out,0)+q.backs.reduce((a,c)=>a+c.amt,0))}</span><b class="${cls(q.v)}">${q.v>0.001?'Kâr ':q.v<-0.001?'Zarar ':'Kâr / zarar '}${signed(q.v)}</b></div></div>`};
+  const go=hepsiGun?gl:gl.filter((k,i)=>AC.has(k)||i>=gl.length-4);
+  $('gunler').innerHTML=(gl.length>4?`<button data-ghep style="margin:4px 0 10px">${hepsiGun?'Son günleri göster':'Bütün günler ('+gl.length+')'}</button>`:'')+
+    go.map(k=>{if(AC.has(k))return kart(k);const z=gunKayit(k);return `<div class="tr1"><b class="ad">${no(k)}. gün · ${uzun(k)}</b><span class="nk"></span><b class="kz ${cls(z.v)}">${signed(z.v)}</b><span class="bt"><button class="kyt" data-gac="${k}">Aç</button><button data-goyun="${k}">+ Ekle</button><button class="sil" data-gsil="${k}">Sil</button></span><div class="alt">${gunTur(z).map(x=>`<div><span>${x[0]} · ${x[1]} ${x[3]}</span><b class="${cls(x[2])}">${signed(x[2])}</b></div>`).join('')||'Oyun yok'}</div></div>`}).join('')+
+    (()=>{const q=gl.map(gunKayit),bir=k=>q.flatMap(z=>z[k]);return hesapKutu({rows:bir('rows'),cash:bir('cash'),backs:bir('backs')},q.filter(z=>z.hep).length+' günün toplamı')})()+
+    `<button class="main" data-gyeni style="margin:14px 0 6px">+ Yeni gün (tarih seç)</button>`;
+}
+$('gunler').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {goyun,gsil,gac}=b.dataset;
+  if(b.dataset.gkap){acikG().delete(b.dataset.gkap);return gunCiz()}
+  if(gac){gunAc(gac);gunCiz();return $('gunler').querySelector(`[data-gun="${gac}"]`).scrollIntoView({behavior:'smooth',block:'nearest'})}
+  if(goyun)return oyunAc(goyun);
+  if(b.dataset.gcash){const k=S.cash.length?S.cash[S.cash.length-1].stake:null;return openCash((S.stakes.find(x=>x.id===k)||S.stakes[0]||{}).id,null,b.dataset.gcash)}
+  if(b.dataset.gyeni!==undefined){$('ygTarih').value=today();$('ygTarih').max=today();$('ygErr').hidden=true;return $('yeniGun').showModal()}
+  if(b.dataset.ghep!==undefined){hepsiGun=!hepsiGun;return gunCiz()}
+  if(gsil){const q=gunKayit(gsil),z=new Set([...q.rows,...q.cash,...q.backs]);return ask(`${uzun(gsil)} günü silinsin mi? ${tab==='all'?'Bütün sitelerdeki':'“'+S.sites[tab]+'” sekmesindeki'} ${q.hep} kayıt silinir, geri gelmez.`.replace(/^(.*silinsin mi\?).*$/,q.hep?'$&':'$1 İçinde kayıt yok.'),'Günü sil',()=>{const f=x=>!z.has(x);S.rows=S.rows.filter(f);S.cash=S.cash.filter(f);S.backs=S.backs.filter(f);S.sessions=S.sessions.filter(x=>x.end===null||S.rows.some(r=>r.sid===x.id));acikG().delete(gsil);if(gsil===buGun())gizli=gsil;save();render();toast('Gün silindi')})}
+  $('day').onclick(e)};
+function oyunAc(d){openForm();$('fDate').value=d;if(d!==today())$('fTime').value=''}
+$('ygForm').onsubmit=e=>{e.preventDefault();const d=$('ygTarih').value,f=m=>{$('ygErr').textContent=m;$('ygErr').hidden=false};
+  if(!okD(d))return f('Tarihi seçin.');if(d>today())return f('Gelecek bir gün seçilemez.');
+  gunAc(d);$('yeniGun').close();gunCiz();oyunAc(d)};
+function cbAc(){$('bForm').reset();$('bSite').innerHTML=siteOptions();$('bSite').value=tab==='all'?0:tab;$('bDate').value=today();$('bDlg').showModal()}
+function ekleAc(k,v){if(k==='cash')openCash(v);else if(k==='cb')cbAc();else{openForm();$('fType').value=v}}
+$('gunEkle').onclick=()=>ekleAc(acik.k,acik.v);
+$('gunDlg').addEventListener('close',()=>{acik=null});
+$('sesBtn').onclick=()=>{
+  const o=openSes();
+  if(!o){real();startSes();save();render();toast('Seans başladı')}
+  else{o.end=Date.now();if(!S.rows.some(r=>r.sid===o.id))S.sessions=S.sessions.filter(x=>x!==o);save();render();toast('Seans bitti, rapor hazır')}
+};
+let winId=null;
+$('day').onclick=e=>{
+  const {win,re,edit,del,cedit,cdel,bdel}=e.target.dataset;
+  if(cedit){const c=S.cash.find(x=>x.id===cedit);return openCash(c.stake,c)}
+  if(cdel)return ask('Bu oturuş silinsin mi?','Sil',()=>{S.cash=S.cash.filter(x=>x.id!==cdel);save();render()});
+  if(bdel)return ask('Bu cashback silinsin mi?','Sil',()=>{S.backs=S.backs.filter(x=>x.id!==bdel);save();render()});
+  if(del)return askDel(del);
+  const r=S.rows.find(r=>r.id===(win||re||edit));if(!r)return;
+  if(edit)return openForm(r);
+  if(re){const n=stamp();r.ret=[...Array(r.re)].map((_,i)=>r.ret?.[i]||{d:r.date,t:r.time||''}).concat(n);r.re++;save();render();return toast('Rebuy −'+money(r.buy)+' · Toplam ('+S.sites[r.site]+') '+signed(bankOf(x=>x.site===r.site)))}
+  winId=r.id;$('winForm').reset();$('winName').textContent=r.name;$('wPlace').value=r.place||'';$('wPlayers').value=r.players||'';$('wErr').hidden=true;$('win').showModal();
+};
+$('winForm').onsubmit=e=>{
+  e.preventDefault();const p=num($('wPrize').value),b=num($('wBounty').value),r=S.rows.find(r=>r.id===winId);
+  const pl=count($('wPlace').value),np=count($('wPlayers').value);
+  if([p,b,pl,np].some(Number.isNaN)||!(p+b>0||pl||np)||pl&&np&&pl>np){$('wErr').textContent='Sıralama ya da ödülü rakamla yazın. Sıralama kişi sayısından büyük olamaz.';$('wErr').hidden=false;return}
+  const n=stamp();
+  if(pl)r.place=pl;if(np)r.players=np;
+  if(p){r.prize=Math.round((r.prize+p)*100)/100;r.pdate=n.d;r.ptime=n.t}
+  if(b){r.bounty=Math.round((r.bounty+b)*100)/100;r.bdate=n.d;r.btime=n.t}
+  save();$('win').close();render();toast('Kaydedildi');
+};
+const MONTHS=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function yearly(){
+  const y=$('yYear').value,v=$('ySite').value,all=S.rows.filter(r=>(v==='all'||r.site===+v)&&eff(r).startsWith(y));
+  const line=(name,a)=>{const x=stats(a);return `<tr><td>${name}</td><td>${x.n}</td><td>${money(x.cost)}</td><td>${money(x.win)}</td><td class="${cls(x.profit)}">${signed(x.profit)}</td><td class="${cls(x.profit)}">${roi(x)}</td></tr>`};
+  $('yBody').innerHTML=`<table class="yt" style="width:100%"><thead><tr><th>Ay</th><th>Turnuva</th><th>Giriş</th><th>Ödül</th><th>Kâr/Zarar</th><th>ROI</th></tr></thead><tbody>${MONTHS.map((m,i)=>line(m,all.filter(r=>eff(r).slice(5,7)===p2(i+1)))).join('')}${line('<b>TOPLAM</b>',all)}</tbody></table>`;
+}
+$('yrBtn').onclick=()=>{
+  const years=[...new Set([today().slice(0,4),...S.rows.map(r=>eff(r).slice(0,4))])].sort().reverse();
+  $('yYear').innerHTML=years.map(y=>`<option>${esc(y)}</option>`).join('');
+  $('ySite').innerHTML='<option value="all">Hepsi</option>'+siteOptions();$('ySite').value=tab;yearly();$('yr').showModal();
+};
+$('yYear').onchange=$('ySite').onchange=yearly;
+setInterval(()=>{if(expire())render()},60000);
+function real(){if(isDemo){S.sessions=[];S.rows=[];S.moves=[];S.cash=[];S.backs=[];delete S.lvl;isDemo=false}}
+const siteOptions=()=>S.sites.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');
+
+function parseTable(text){
+  const out=[],bad=[],rest=[];
+  for(const line of text.split(/\r?\n/)){
+    if(!/^\s*T\s*;/.test(line)){rest.push(line);continue}
+    const f=line.split(';').map(v=>v.trim()),m=(f[1]||'').match(/^(\d{4}-\d{2}-\d{2})(?:[ T]+(\d{1,2}):(\d{2}))?/);
+    const money2=v=>{v=String(v||'').replace(/[$\s]/g,'');if(!v||/^el$/i.test(v))return 0;if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(v))v=v.replace(/,/g,'');return num(v)};
+    const buy=money2(f[3]),cash=String(f[8]||''),ticket=/t\$|bilet|ticket/i.test(cash),prize=ticket?0:money2(cash);
+    if(f.length<9||!m||!f[2]||Number.isNaN(buy)||Number.isNaN(prize)){bad.push(line);continue}
+    const int=v=>{v=String(v||'').replace(/[.,\s]+$/,'').replace(/[.,\s]/g,'');return /^\d+$/.test(v)?+v:0};
+    const x={date:m[1],time:m[2]?m[2].padStart(2,'0')+':'+m[3]:'',name:f[2].slice(0,150),buy,prize};
+    if(int(f[4]))x.players=int(f[4]);if(int(f[7]))x.place=int(f[7]);
+    if(f[5])x.pool=f[5].slice(0,30);if(f[6])x.dur=f[6].slice(0,12);if(ticket)x.ticket=cash.slice(0,30);
+    x.k='T|'+x.date+' '+x.time+'|'+x.name.toLocaleLowerCase('tr');
+    out.push(x);
+  }
+  return {out,bad,rest:rest.join('\n')};
+}
+function importTable(list,site){
+  const have=new Map();for(const r of S.rows)if(r.site===site)for(const k of [r.k,...(r.ks||[])])if(k&&k[0]==='T')have.set(k,(have.get(k)||0)+1);
+  const seen=new Map();let added=0,skip=0;
+  for(const x of list){
+    const n=(seen.get(x.k)||0)+1;seen.set(x.k,n);
+    if(n<=(have.get(x.k)||0)){skip++;continue}
+    const {k,...v}=x;
+    S.rows.push({id:uid()+added,site,type:guess(x.name),re:0,bounty:0,...v,pdate:x.prize?x.date:undefined,ptime:x.prize?x.time:undefined,sid:sidFor(x.date,x.time),ks:[k]});added++;
+  }
+  return {added,skip};
+}
+function parseAll(text){const t=parseTable(text),o=parseLines(t.rest);return {table:t.out,out:o.out,bad:[...t.bad,...o.bad]}}
+function parseLines(text){
+  const out=[],bad=[];
+  text=text.replace(/\b(\d{1,2})[.\/](\d{1,2})[.\/](20\d{2})\b/g,(a,g,m,y)=>y+'-'+m.padStart(2,'0')+'-'+g.padStart(2,'0'));
+  const marks=[...text.matchAll(/\d{4}-\d{2}-\d{2}(?:[ T]+\d{1,2}:\d{2}(?::\d{2})?)?/g)];
+  marks.forEach((d,i)=>{
+    const chunk=text.slice(d.index+d[0].length,i+1<marks.length?marks[i+1].index:text.length);
+    const first=chunk.split(/\r?\n/)[0];
+    let m=chunk.match(/([+\-−–])\s?\$?\s?(\d+(?:[.,]\d+)*)/),sign=m&&m[1],val=m&&m[2];
+    if(!m){m=first.match(/[;|\t]\s*\$?(\d+(?:[.,]\d+)*)\s*\$?\s*[;|]?\s*$/);if(m){sign='+';val=m[1]}}
+    const amt=m?num(val):NaN;
+    const name=m?chunk.slice(0,m.index).replace(/^[\s;|*]+|[\s;|*]+$/g,'').replace(/^(Kayıtlı|Kayıt|Ödül|Buy-?in|Prize|Registered)\s*[-–:]\s*/i,'').replace(/[\s;|]+/g,' ').trim():'';
+    if(!name||name.length>150||!(amt>=0)){if(d[0].includes(':'))bad.push(d[0]+' '+first);return}
+    const v=sign==='+'?amt:-amt;
+    const tail=chunk.slice(m.index+m[0].length).split(/\r?\n/)[0];
+    const t=d[0].match(/[ T](\d{1,2}):/);
+    out.push({date:d[0].slice(0,10),time:(d[0].match(/(\d{1,2}):(\d{2})/)||[]).slice(1).map(v=>v.padStart(2,'0')).join(':'),hour:t?+t[1]:12,bounty:v>0&&/bounty/i.test(tail),name,amt:v,k:d[0]+'|'+name.toLocaleLowerCase('tr')+'|'+v});
+  });
+  return {out,bad};
+}
+const guess=n=>{const l=x=>x.toLocaleLowerCase('en'),has=y=>l(n).includes(l(y));return [...(S.types||[])].sort((a,b)=>b.length-a.length).find(has)||BASE.find(y=>y!=='Normal'&&has(y))||'Normal'};
+function importLines(lines,site,asRebuy){
+  const have={},seen={};
+  for(const r of S.rows)for(const k of [r.k,r.pk,...(r.ks||[])])if(k)have[r.site+k]=(have[r.site+k]||0)+1;
+  let added=0,skip=0,re=0;
+  const take=(r,x)=>{r.ks=[...(r.ks||[]),x.k]};
+  const find=(x,date,ok)=>S.rows.findLast(r=>r.site===site&&r.name.toLocaleLowerCase('tr')===x.name.toLocaleLowerCase('tr')&&r.date===date&&ok(r));
+  /* önce girişler, sonra ödüller */
+  for(const x of [...lines].sort((a,b)=>(a.amt>0)-(b.amt>0)||a.k.localeCompare(b.k))){
+    const k=site+x.k;seen[k]=(seen[k]||0)+1;
+    if(seen[k]<=(have[k]||0)){skip++;continue}
+    added++;
+    const type=guess(x.name),base={id:uid(),site,name:x.name,type,re:0,bounty:0,prize:0,date:x.date,time:x.time,sid:sidFor(x.date,x.time),ks:[x.k]};
+    if(x.amt<=0){
+      const buy=-x.amt;
+      const lone=find(x,x.date,r=>r.o);
+      if(lone){lone.buy=buy;lone.date=x.date;lone.time=x.time;delete lone.o;take(lone,x);continue}
+      const same=asRebuy&&type!=='Spin'&&buy>0&&find(x,x.date,r=>!r.o&&Math.abs(r.buy-buy)<0.001);
+      if(same){same.ret=[...Array(same.re)].map((_,i)=>same.ret?.[i]||{d:same.date,t:same.time}).concat({d:x.date,t:x.time});same.re++;re++;take(same,x)}else S.rows.push({...base,buy});
+      continue;
+    }
+    const field=x.bounty?'bounty':'prize',at=x.bounty?{bdate:x.date,btime:x.time}:{pdate:x.date,ptime:x.time},free=r=>!r.o&&(x.bounty||r.prize===0);
+    let r=find(x,x.date,free);
+    if(!r&&x.hour<6){const prev=new Date(Date.parse(x.date)-864e5).toISOString().slice(0,10);r=find(x,prev,free)}
+    if(r){r[field]=Math.round((r[field]+x.amt)*100)/100;take(r,x);Object.assign(r,at)}
+    else S.rows.push({...base,buy:0,o:1,[field]:x.amt,...at});
+  }
+  return {added,skip,re};
+}
+function openImport(text){$('iSite').innerHTML=siteOptions();$('iSite').value=tab==='all'?0:tab;$('iText').value=text||'';$('iErr').hidden=true;$('iStat').hidden=true;$('imp').showModal()}
+$('iText').onpaste=e=>{if([...e.clipboardData.items].some(i=>i.type.startsWith('image/'))){e.preventDefault();$('iErr').textContent='Fotoğraf okunmuyor. Yazı olarak yapıştırın ya da dosya yükleyin.';$('iErr').hidden=false}};
+$('iAdd').onclick=()=>{
+  const {table,out,bad}=parseAll($('iText').value);
+  const fail=m=>{$('iErr').textContent=m;$('iErr').hidden=false};
+  if(bad.length)return fail('Hiçbir şey eklenmedi. Okunamayan satır: '+bad[0]);
+  if(!out.length&&!table.length)return fail('Tarihli satır bulunamadı. Her satırda tarih, turnuva adı ve tutar olmalı.');
+  real();const tb=importTable(table,+$('iSite').value);const r=importLines(out,+$('iSite').value,$('iRe').checked);save();$('imp').close();render();
+  if(table.length&&!out.length)return toast(tb.added+' turnuva eklendi'+(tb.skip?', '+tb.skip+' tanesi zaten vardı':''));
+  const inn=out.filter(x=>x.amt<0),pr=out.filter(x=>x.amt>0),tot=a=>money(a.reduce((t,x)=>t+Math.abs(x.amt),0));
+  toast('Okunan: '+inn.length+' giriş '+tot(inn)+', '+pr.length+' ödül '+tot(pr)+'. '+r.added+' satır eklendi'+(r.re?', '+r.re+' tanesi rebuy sayıldı':'')+(r.skip?', '+r.skip+' satır zaten vardı':''));
+};
+const stat2=m=>{$('iStat').textContent=m;$('iStat').hidden=!m};
+const fail2=m=>{stat2('');$('iErr').textContent=m;$('iErr').hidden=false};
+let xl=null;
+const loadXL=()=>xl||(xl=new Promise((ok,no)=>{const t=document.createElement('script');t.src='../lib/xlsx.full.min.js';t.onload=()=>ok(window.XLSX);t.onerror=()=>{xl=null;no()};document.head.append(t)}));
+let pj=null;
+const PDFJS='../lib/';
+const loadPDF=()=>pj||(pj=new Promise((ok,no)=>{const t=document.createElement('script');t.src=PDFJS+'pdf.min.js';t.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(window.pdfjsLib)};t.onerror=()=>{pj=null;no()};document.head.append(t)}));
+async function pdfText(f){
+  const doc=await (await loadPDF()).getDocument({data:await f.arrayBuffer()}).promise,out=[];
+  for(let i=1;i<=doc.numPages;i++){
+    const lines=[];
+    for(const it of (await (await doc.getPage(i)).getTextContent()).items){
+      if(!it.str.trim())continue;const x=it.transform[4],y=it.transform[5];
+      let l=lines.find(l=>Math.abs(l.y-y)<4);if(!l)lines.push(l={y,a:[]});l.a.push([x,it.str.trim()]);
+    }
+    lines.sort((a,b)=>b.y-a.y).forEach(l=>out.push(l.a.sort((a,b)=>a[0]-b[0]).map(v=>v[1]).join(' ')));
+  }
+  return out.join('\n');
+}
+$('fileBtn').onclick=()=>$('data').click();
+$('data').onchange=async()=>{const f=$('data').files[0];$('data').value='';if(!f)return;
+  if(/^image\//.test(f.type))return toast('Fotoğraf okunmuyor. Excel, CSV, PDF ya da metin dosyası seçin.');
+  let text;
+  try{
+    if(/\.xlsx?$/i.test(f.name)){
+      const X=await loadXL(),wb=X.read(await f.arrayBuffer(),{cellDates:true});
+      text=wb.SheetNames.map(n=>X.utils.sheet_to_csv(wb.Sheets[n],{FS:';',dateNF:'yyyy-mm-dd hh:mm'})).join('\n');
+    }else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name))text=await pdfText(f);
+    else text=await f.text();
+  }catch(e){return toast('Dosya açılamadı. Excel ve PDF okumak için internet gerekir.')}
+  const p=parseAll(text);
+  if((p.out.length||p.table.length)&&!p.bad.length)return openImport(text);
+  openImport(text);
+  fail2(!text.trim()?'Bu dosyada okunabilir yazı yok (taranmış resim olabilir).':p.out.length||p.table.length?'Bazı satırlar okunamadı. Okunamayan ilk satır: '+p.bad[0]:'Dosyada tarihli turnuva satırı bulunamadı. Her satırda tarih, turnuva adı ve tutar olmalı.');
+};
+
+if(canAuto){
+  autoInfo('Otomatik yedek kapalı. Açarsanız her kayıtta seçtiğiniz dosyaya yazılır (Drive veya OneDrive klasörünü seçebilirsiniz).');
+  idb('readonly',o=>o.get('f')).then(h=>{if(h){handle=h;autoInfo('Otomatik yedek: '+h.name+'. Tarayıcı ilk kayıtta izin isteyebilir; izin verin.')}}).catch(()=>{});
+}else autoInfo('Otomatik yedek bu tarayıcıda çalışmıyor (bilgisayarda Chrome veya Edge gerekir). “Bilgilerimi kaydet” her yerde kullanılabilir.');
+$('auto').onclick=async()=>{
+  if(!canAuto)return toast('Bu tarayıcı otomatik yedeği desteklemiyor. “Bilgilerimi kaydet” düğmesini kullanın.');
+  if(isDemo)return toast('Önce kendi kaydınızı ekleyin.');
+  try{handle=await showSaveFilePicker({suggestedName:'kasa-kayit-defteri-otomatik-yedek.json'});writeAuto();idb('readwrite',o=>o.put(handle,'f')).catch(()=>{})}catch(e){}
+};
+
+let tt;function toast(m){const open=[...document.querySelectorAll('dialog[open]')].pop();(open||document.body).append($('toast'));$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
+let yes=null;function ask(text,label,fn){$('askText').textContent=text;$('askYes').textContent=label;yes=fn;$('ask').showModal()}
+$('askYes').onclick=()=>{$('ask').close();yes&&yes()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+function fillTypes(){$('fType').innerHTML=types().map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('')+'<option value="__new">+ Yeni turnuva ekle…</option>'}
+const syncType=()=>{$('newTypeBox').hidden=$('fType').value!=='__new';if(!$('newTypeBox').hidden)$('fNewType').focus()};
+$('fType').onchange=syncType;
+function typeList(){const a=types();$('typList').innerHTML=a.length?a.map(t=>`<div class="ln"><span>${esc(t)}</span><button type="button" data-tdel="${esc(t)}">Sil</button></div>`).join(''):'<div class="ln">Hiç turnuva türü yok. Yukarıya adını yazıp ekleyin.</div>'}
+function askDel(id){ask('Bu kayıt silinsin mi?','Sil',()=>{S.rows=S.rows.filter(r=>r.id!==id);save();render()})}
+function dropType(t){const n=S.rows.filter(r=>r.type===t).length;
+  ask(`“${t}” silinsin mi?${n?' Bütün sitelerde bu türde '+n+' kayıt var; onlar da silinir.':''}`,n?n+' kayıtla birlikte sil':'Sil',()=>{
+    S.rows=S.rows.filter(r=>r.type!==t);S.types=(S.types||[]).filter(x=>x!==t);if(BASE.includes(t))S.gone=[...new Set([...(S.gone||[]),t])];
+    save();if($('typ').open)typeList();render();toast('“'+t+'” silindi. Geri istersen “Yeni tür ekle” ile aynı adı yaz.')})}
+const openTypes=()=>{$('typName').value='';typeList();$('typ').showModal();$('typName').focus()};
+document.addEventListener('click',e=>{if(e.target.closest('[data-newtype]'))openTypes()});
+$('typForm').onsubmit=e=>{e.preventDefault();if(!$('typName').value.trim())return toast('Tür adını yazın.');const name=addType($('typName').value);save();render();$('typ').close();[...document.querySelectorAll('.col h3')].find(h=>h.textContent===name)?.scrollIntoView({behavior:'smooth',block:'center',inline:'center'});toast('“'+name+'” eklendi')};
+$('typList').onclick=e=>{const t=e.target.dataset.tdel;if(t!==undefined)dropType(t)};
+function openForm(r){
+  editing=r?r.id:null;
+  $('dlgTitle').textContent=r?'Kaydı düzelt':'Turnuva ekle';
+  $('fSite').innerHTML=siteOptions();
+  fillTypes();
+  adAc(false);
+  $('form').reset();
+  $('fSite').value=r?r.site:(tab==='all'?0:tab);
+  $('fDate').value=r?r.date:today();
+  $('fTime').value=r?r.time||'':stamp().t;$('fPlace').value=r?.place||'';$('fPlayers').value=r?.players||'';$('fPool').value=r?.pool||'';$('fDur').value=r?.dur||'';$('fTicket').value=r?.ticket||'';
+  $('fPDate').value=r?r.pdate||r.bdate||'':'';$('fPTime').value=r?r.ptime||r.btime||'':'';
+  if(!r)$('fType').value=types().includes('Normal')?'Normal':types()[0]||'__new';
+  $('newTypeBox').hidden=$('fType').value!=='__new';
+  if(r){$('fName').value=r.name;$('fType').value=r.type;$('fBuy').value=fmt(r.buy);$('fRe').value=r.re;$('fPrize').value=fmt(r.prize);$('fBounty').value=fmt(r.bounty)}
+  $('err').hidden=true;$('dlg').showModal();
+}
+const ADLAR=[["", ["Beat the Pros", "Big $109", "Big $11", "Big $22", "Big $55", "Big Antes Bounty", "Big or Small", "BLAST", "Bounty Builder HR", "Bounty Hunters Big Game", "Bounty Hunters Big One", "Bounty Hunters Daily Main", "Bounty Hunters Encore", "Bounty Hunters Forty Stack", "Bounty Hunters HR", "Bounty Hunters Mini Main", "Bounty Hunters Sunday Encore", "Bounty Hunters Sunday Special", "Bounty King", "Bounty King Baby", "CoinMasters", "CoinMasters Asia", "CoinMasters LATAM", "CoinMillion", "CSOP", "Daily Crown", "Daily Dollar", "Daily Dollar Sunday Edition", "Daily Heater", "Daily Hyper", "Daily Main Event", "Daily Turbo", "Deepstack", "EPT Main Event", "Falcon", "Fat Sunday", "Flip & Go", "Freeroll", "GGMasters", "GGMasters Asia", "GGMasters Bounty", "GGMasters Bounty Warm-Up", "GGMasters Daily", "GGMasters Double Stack", "GGMasters Fast", "GGMasters High Rollers", "GGMillion$", "Global MILLION$", "Global Spin", "Golden Weekly Tournament", "GOPC Main Event", "Heads-Up Sit & Go", "High Rollers MILLION$", "Hot $109", "Hot $11", "Hot $22", "Hot $55", "KO Series", "Lucky Sevens", "Mega Hour", "Micro Bounty Builder HR", "MicroMillions", "MILLIONS Online", "Mini Bounty Builder HR", "Mini CoinMasters", "Mini CoinMasters Asia", "Mini Global MILLION$", "Mini Slam Mystery Bounty", "Mini Sunday Main Event", "Mini Sunday Million", "Mini Sunday Supersonic", "Mini Sunday Warm-up", "Mystery Battle Royale", "Mystery Bounty", "Mystery Bounty Frenzy", "Mystery Bounty Main Event", "Mystery Sunday Special", "Nemesis", "New Daily Special", "Omaholic Forty Stack", "Online Super Series (OSS)", "PKO", "Satellite", "SCOOP", "Short Deck MILLION$", "Sit & Go", "Spin & Go", "Spin & Gold", "SPINS", "StackOsaurus", "Sunday Heater", "Sunday High Roller", "Sunday Kickoff", "Sunday Main Event", "Sunday Million", "Sunday Opener", "Sunday PKO", "Sunday Slam Mystery Bounty", "Sunday Special", "Sunday Storm", "Sunday Supersonic", "Sunday Warm-Up", "The Venom", "The Venom Mystery Bounty", "The Venom PLO", "TurboTues MB PKO", "WCOOP", "Weekly Finale", "World Poker Masters", "WPT Main Event", "WSOP Circuit", "WSOP Main Event", "WSOP Online Main Event", "XL Series", "Zodiac MILLION$"]]];
+const adBul=()=>{const no=new Set((S.noNames||[]).map(low)),has=new Set(),al=a=>a.filter(n=>{const x=low(n);if(!x||no.has(x)||has.has(x))return false;has.add(x);return true});
+  return [['',al([...(S.names||[]),...(isDemo?[]:S.rows.map(x=>x.name))])],...ADLAR.map(([g,a])=>[g,al(a)])]};
+function adCiz(ara){const q=low(ara||''),h=adBul().map(([g,a])=>[g,a.filter(n=>low(n).includes(q))]).filter(([,a])=>a.length);
+  $('adList').innerHTML=h.length?h.map(([g,a])=>a.map(n=>`<div class="ln" style="align-items:center;padding:4px 0"><button type="button" data-adsec="${esc(n)}" style="flex:1;min-width:0;text-align:left;border:0;overflow-wrap:anywhere">${esc(n)}</button><button type="button" class="sil" data-adsil="${esc(n)}" style="padding:7px 12px">Sil</button></div>`).join('')).join(''):'<div style="padding:10px 4px">Listede yok. “+ Listeye ekle”ye basarsan eklenir.</div>'}
+function adAc(ac){$('adKutu').hidden=!ac;if(ac){adCiz('');$('adList').scrollTop=0}}
+$('fName').onfocus=$('fName').onclick=()=>{if($('adKutu').hidden)adAc(true)};
+$('fName').onkeydown=e=>{if(e.key==='Tab')adAc(false)};
+$('adKapat').onclick=()=>adAc(false);
+$('adEkle').onclick=()=>{const n=$('fName').value.trim().replace(/\s+/g,' ');if(!n){toast('Önce kutuya turnuvanın adını yaz.');return $('fName').focus()}
+  if(adBul().some(([,a])=>a.some(x=>low(x)===low(n))))return toast('Bu ad zaten listede var.');
+  const hazir=ADLAR.some(([,a])=>a.some(x=>low(x)===low(n)));S.noNames=(S.noNames||[]).filter(x=>low(x)!==low(n));if(!hazir)S.names=[n,...(S.names||[]).filter(x=>low(x)!==low(n))];save();adCiz('');$('adList').scrollTop=0;toast('“'+n+'” listeye eklendi')};
+$('adList').onclick=e=>{const {adsec,adsil}=e.target.dataset;
+  if(adsec!==undefined){$('fName').value=adsec;adAc(false);adGecmis()}
+  if(adsil!==undefined){const n=adsil;ask('“'+n+'” listeden silinsin mi? Oyun kayıtların silinmez.','Sil',()=>{const y=$('adList').scrollTop;S.names=(S.names||[]).filter(x=>low(x)!==low(n));S.noNames=[...(S.noNames||[]),n];save();adCiz('');$('adList').scrollTop=y;toast('Listeden silindi')})}};
+$('fName').oninput=()=>{$('adKutu').hidden=false;adCiz($('fName').value.trim());adGecmis()};
+const adGecmis=()=>{
+  if(isDemo||editing)return;
+  const n=$('fName').value.trim().toLocaleLowerCase('tr');
+  const m=S.rows.slice().reverse().find(r=>r.name.toLocaleLowerCase('tr')===n);
+  if(m){$('fType').value=m.type;$('fBuy').value=fmt(m.buy);$('fSite').value=m.site;syncType()}
+};
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('fName').value.trim(),buyText=$('fBuy').value.trim();
+  const r={id:editing||uid(),site:+$('fSite').value,name,type:$('fType').value,buy:num(buyText),re:num($('fRe').value),prize:num($('fPrize').value),bounty:num($('fBounty').value),date:$('fDate').value||today()};
+  const fail=m=>{$('err').textContent=m;$('err').hidden=false};
+  if(r.type==='__new'&&!$('fNewType').value.trim())return fail('Yeni türün adını yazın.');
+  if(!name)return fail('Turnuva adını yazın.');
+  if(!buyText||Number.isNaN(r.buy))return fail('Giriş ücretini rakamla yazın. Bedava turnuvaysa 0 yazın.');
+  if([r.re,r.prize,r.bounty].some(Number.isNaN)||!Number.isInteger(r.re))return fail('Rebuy, ödül ve bounty alanlarına yalnızca rakam yazın.');
+  const pl=count($('fPlace').value),np=count($('fPlayers').value);
+  if(Number.isNaN(pl)||Number.isNaN(np)||pl&&np&&pl>np)return fail('Sıralama ve kişi sayısını rakamla yazın; sıralama kişi sayısından büyük olamaz.');
+  if(pl)r.place=pl;if(np)r.players=np;
+  for(const [k,id] of [['pool','fPool'],['dur','fDur'],['ticket','fTicket']]){const v=$(id).value.trim();if(v)r[k]=v}
+  if(isDemo){real();editing=null}
+  if(r.type==='__new'){r.type=addType($('fNewType').value)}
+  const i=S.rows.findIndex(x=>x.id===r.id);
+  const old=i>=0?S.rows[i]:null;
+  r.time=$('fTime').value;
+  if(old){for(const k of ['sid','ret','pdate','ptime','bdate','btime'])if(old[k]!==undefined)r[k]=old[k]}
+  else{
+    let x=openSes();
+    if(x&&r.date===dstr(Date.now()))r.sid=x.id;
+    else{r.sid=sidFor(r.date,r.time);if(!r.sid&&!x&&r.date===today()&&r.time&&Math.abs(Date.now()-new Date(r.date+'T'+r.time))<15*6e4)r.sid=startSes().id}
+  }
+  const live=sesOf(r.sid)?.end===null,n=stamp(),pd=$('fPDate').value,pt=$('fPTime').value;
+  const when=()=>{if(pd||pt){const t=pt||r.time;return {d:pd||(t<r.time?dstr(Date.parse(r.date+'T12:00')+DAY):r.date),t}}return live?n:{d:r.date,t:r.time}};
+  const touched=old&&(pd!==(old.pdate||old.bdate||'')||pt!==(old.ptime||old.btime||''));
+  for(const [amt,dk,tk] of [['prize','pdate','ptime'],['bounty','bdate','btime']]){
+    if(!r[amt]){delete r[dk];delete r[tk]}
+    else if(!old||old[amt]!==r[amt]||touched){const w=when();r[dk]=w.d;r[tk]=w.t}
+  }
+  if(r.re){const before=old?old.re:0;r.ret=[...Array(r.re)].map((_,j)=>r.ret?.[j]||(j>=before&&live?n:{d:r.date,t:r.time}))}else delete r.ret;
+  if(old){if(old.k)r.k=old.k;if(old.pk)r.pk=old.pk;if(old.ks)r.ks=old.ks;if(old.o&&r.buy===0)r.o=1}
+  if(i>=0)S.rows[i]=r;else S.rows.push(r);
+  save();yeniId=old?null:r.id;if(!old)gunAc(eff(r));$('dlg').close();render();toast(old?'Kaydedildi':'Giriş −'+money(stats([r]).cost)+' · Toplam ('+S.sites[r.site]+') '+signed(bankOf(x=>x.site===r.site)));
+};
+
+$('addBtn').onclick=()=>openForm();
+$('kilBtn').onclick=()=>$('kilDlg').showModal();$('repBtn').onclick=()=>{$('rSite').innerHTML='<option value="all">Hepsi</option>'+siteOptions();$('rSite').value=tab;repGeri=0;report();$('rep').showModal()};
+$('menuBtn').onclick=()=>$('menu').showModal();
+$('menu').addEventListener('click',e=>{const b=e.target.closest('.mg button');if(b)$('menu').close()},true);
+$('nakitBtn').onclick=()=>$('nakitDlg').showModal();$('turBtn').onclick=()=>$('turDlg').showModal();$('karneBtn').onclick=()=>$('karneDlg').showModal();$('nerBtn').onclick=()=>$('nerDlg').showModal();
+$('rDays').onclick=e=>{const n=e.target.dataset.days;if(n){repTur=n;repGeri=0;report()}};
+$('rGeri').onclick=()=>{repGeri++;report()};$('rIleri').onclick=()=>{repGeri--;report()};
+$('rBody').onclick=e=>$('day').onclick(e);
+$('rSite').onchange=report;
+$('clearDemo').onclick=()=>{real();save();render()};
+$('period').onchange=render;
+const pers=()=>S.periods||['0','3','6','12'];
+const perBol=v=>{const g=v[0]==='d',n=+(g?v.slice(1):v);return g?(n%7?[n,'d']:[n/7,'w']):(n%12?[n,'m']:[n/12,'y'])};
+const perAd=v=>{if(v==='0')return 'Bu ay';const [n,u]=perBol(v);return 'Son '+n+' '+{d:'gün',w:'hafta',m:'ay',y:'yıl'}[u]};
+const perGun=v=>v==='0'?0:v[0]==='d'?+v.slice(1):+v*30.4;
+let perEski=null;
+function perDoldur(){const e=$('period').value;$('period').innerHTML='<option value="all">Bütün zamanlar</option>'+pers().map(v=>`<option value="${v}">${perAd(v)}</option>`).join('');$('period').value=pers().includes(e)?e:'all'}
+function perForm(v){perEski=v;const [n,u]=v?perBol(v):['','m'];$('perBas').textContent=v?'Düzelt: '+perAd(v):'Yeni ekle';$('perN').value=n;$('perU').value=u;$('perOk').textContent=v?'Kaydet':'+ Ekle';$('perVaz').hidden=!v;$('perErr').hidden=true}
+function perCiz(){$('perList').innerHTML=`<div class="ln" style="padding:12px 0"><b>Bütün zamanlar</b></div>`+pers().map(v=>`<div class="ln" style="align-items:center;padding:7px 0"><b>${perAd(v)}</b><span class="row">${v==='0'?'':`<button type="button" data-pduz="${v}">Düzelt</button>`}<button type="button" class="sil" data-psil="${v}">Sil</button></span></div>`).join('')+(pers().includes('0')?'':'<button type="button" data-pbu style="margin-top:10px">+ “Bu ay” ekle</button>')}
+function perYaz(a){S.periods=a.sort((x,y)=>perGun(x)-perGun(y));save();perDoldur();perCiz();perForm(null);render()}
+$('perBtn').onclick=()=>{perCiz();perForm(null);$('perDlg').showModal()};
+$('perVaz').onclick=()=>perForm(null);
+$('perList').onclick=e=>{const {pduz,psil,pbu}=e.target.dataset;if(pbu!==undefined)return perYaz([...pers(),'0']);if(pduz){perForm(pduz);$('perN').focus();$('perN').select()}
+  if(psil){const v=psil;ask('“'+perAd(v)+'” listeden silinsin mi? Oyun kayıtların silinmez.','Sil',()=>{perYaz(pers().filter(x=>x!==v));toast('Silindi')})}};
+$('perForm').onsubmit=e=>{e.preventDefault();const f=m=>{$('perErr').textContent=m;$('perErr').hidden=false},n=$('perN').value.trim(),u=$('perU').value;
+  if(!/^\d{1,3}$/.test(n)||!+n)return f('1 ile 999 arasında bir sayı yaz.');
+  const v=u==='d'?'d'+ +n:u==='w'?'d'+n*7:u==='y'?String(n*12):String(+n),eski=perEski;
+  if(v!==eski&&pers().includes(v))return f('Bu zaten listede var.');
+  const sec=eski&&$('period').value===eski;S.periods=[...pers().filter(x=>x!==eski),v];if(sec){perDoldur();$('period').value=v}
+  perYaz(S.periods);toast(eski?'“'+perAd(v)+'” olarak düzeltildi':'“'+perAd(v)+'” eklendi')};
+perDoldur();
+$('tabs').onclick=e=>{if(e.target.dataset.addsite!==undefined)return siteAc(null);if(e.target.dataset.sed!==undefined)return siteAc(+e.target.dataset.sed);const k=e.target.dataset.tab;if(k===undefined)return;tab=k==='all'?'all':+k;render()};
+
+$('packs').onclick=e=>{const {tydel,tekle,tac}=e.target.dataset;if(tac)kayitAc('tur',tac);if(tydel)dropType(tydel);if(tekle)ekleAc('tur',tekle)};
+let siteNo=null;
+function siteAc(i){siteNo=i;$('siteBas').textContent=i===null?'Yeni site ekle':'Siteyi düzenle';$('siteAd').value=i===null?'':S.sites[i];$('siteErr').hidden=true;$('siteSil').hidden=i===null||S.sites.length<2;$('siteDlg').showModal();$('siteAd').focus();$('siteAd').select()}
+$('siteForm').onsubmit=e=>{e.preventDefault();const n=$('siteAd').value.trim(),f=m=>{$('siteErr').textContent=m;$('siteErr').hidden=false};
+  if(!n)return f('Sitenin adını yazın.');if(S.sites.some((x,i)=>i!==siteNo&&low(x)===low(n)))return f('Bu adda bir site zaten var.');
+  const yeni=siteNo===null;if(yeni){S.sites.push(n);tab=S.sites.length-1}else S.sites[siteNo]=n;save();$('siteDlg').close();render();toast(yeni?'“'+n+'” eklendi':'Adı değişti: '+n)};
+$('siteSil').onclick=()=>siteYok(siteNo,()=>$('siteDlg').close());
+function siteYok(i,son){const n=S.rows.filter(r=>r.site===i).length+S.cash.filter(m=>m.site===i).length+S.backs.filter(m=>m.site===i).length;
+  ask(`“${S.sites[i]}” silinsin mi?${n?' İçindeki '+n+' kayıt da silinir, geri gelmez.':''}`,n?n+' kayıtla birlikte sil':'Sil',()=>{
+    S.sites.splice(i,1);const move=a=>a.filter(x=>x.site!==i).map(x=>(x.site>i&&x.site--,x));S.rows=move(S.rows);S.moves=move(S.moves);S.cash=move(S.cash);S.backs=move(S.backs);tab=S.sites.length===1?0:'all';save();son();render();toast('Site silindi')})}
+function openSites(){
+  $('siteNew').value='';
+  $('renFields').innerHTML=S.sites.map((n,i)=>`<label>${i+1}. site<span style="display:flex;gap:8px"><input id="site${i}" maxlength="20" value="${esc(n)}">${S.sites.length>1?`<button type="button" data-sdel="${i}">Sil</button>`:''}</span></label>`).join('');
+  $('ren').showModal();
+}
+$('rename').onclick=openSites;
+$('renFields').onclick=e=>{const k=e.target.dataset.sdel;if(k===undefined)return;siteYok(+k,()=>openSitesAgain())};
+const openSitesAgain=()=>{$('ren').close();openSites()};
+$('renForm').onsubmit=e=>{e.preventDefault();S.sites=S.sites.map((n,i)=>$('site'+i).value.trim()||n);const n=$('siteNew').value.trim();if(n){S.sites.push(n);tab=S.sites.length-1}if(!isDemo)save();$('ren').close();render();toast(n?'“'+n+'” eklendi':'Kaydedildi')};
+
+let dl=null;
+window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+const BKEY='kasa-kayit-defteri-son-yedek';
+function bkInfo(){let d=null;try{d=localStorage.getItem(BKEY)}catch(e){}
+  $('lastBk').textContent=d?'Son kaydettiğiniz: '+d.split('-').reverse().join('.')+(Date.parse(today())-Date.parse(d)>=864e5?' · Bugün kaydetmediniz. Oyununuz bitince “Bilgilerimi kaydet”e basın.':''):'Bilgilerinizi henüz dosyaya kaydetmediniz.'}
+async function give(filename,data){
+  try{
+    if(dl)await dl.save({filename,data});
+    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}
+    else return toast('Bu görünümde dosya indirilemiyor.');
+    return true;
+  }catch(e){toast('Dosya indirilmedi.')}
+}
+let out=null;
+function mark(){if(!out.backup)return;try{localStorage.setItem(BKEY,today())}catch(e){}bkInfo()}
+function openOut(o){out=o;$('outTitle').textContent=o.title;$('outInfo').textContent=o.filename+(isDemo?' · Dikkat: içinde yalnızca örnek kayıtlar var.':'');$('outText').value=o.copy;$('outShare').hidden=!navigator.share;$('out').showModal()}
+$('outDl').onclick=async()=>{if(await give(out.filename,out.data)){mark();toast('İndirme başlatıldı: İndirilenler klasörüne bakın')}};
+$('outShare').onclick=async()=>{
+  try{
+    let f=new File([out.data],out.filename,{type:out.mime});
+    if(!navigator.canShare?.({files:[f]}))f=new File([out.data],out.filename+'.txt',{type:'text/plain'});
+    await navigator.share(navigator.canShare?.({files:[f]})?{files:[f]}:{text:out.copy});mark();
+  }catch(e){if(e.name!=='AbortError')toast('Paylaşılamadı. “Kopyala”yı kullanın.')}
+};
+$('outCopy').onclick=async()=>{
+  let ok=false;
+  try{await navigator.clipboard.writeText(out.copy);ok=true}catch(e){$('outText').select();try{ok=document.execCommand('copy')}catch(x){}}
+  if(ok){mark();toast('Kopyalandı')}else toast('Yazı seçildi; basılı tutup ya da Ctrl+C ile kopyalayın');
+};
+$('csv').onclick=()=>{
+  const q=v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const d=n=>Math.round(n*100)/100, c=n=>({toString:()=>String(d(n)).replace('.',',')});
+  const lines=[['Tarih','Site','Turnuva','Tür','Giriş ücreti','Rebuy','Toplam giriş parası','Ödül','Bounty','Kâr/Zarar','Giriş saati','Ödül tarihi','Ödül saati','Seans günü','Kaçıncı','Kaç kişi','Ödül havuzu','Süre','T$ / bilet']]
+    .concat(S.rows.map(r=>{const s=stats([r]);return [r.date,S.sites[r.site],r.name,r.type,c(r.buy),c(r.re),c(s.cost),c(r.prize),c(r.bounty),c(s.profit),r.time||'',r.pdate||r.bdate||'',r.ptime||r.btime||'',eff(r),r.place||'',r.players||'',r.pool||'',r.dur||'',r.ticket||'']}))
+    .concat([[],['Tarih','Site','İşlem','Tutar']])
+    .concat(S.backs.map(m=>[m.date,S.sites[m.site],'Cashback',c(m.amt)]))
+    .concat([[],['Tarih','Site','Cash masa','Koyduğun','Kalktığın','Kâr/Zarar','Dakika']],S.cash.map(x=>{const s=S.stakes.find(k=>k.id===x.stake);return [x.date,S.sites[x.site],s?stakeName(s):'',c(x.buy),c(x.out),c(cp(x)),x.mins||'']}));
+  openOut({title:"Excel'e aktar",filename:'kasa-kayit-defteri-'+today()+'.csv',mime:'text/csv',data:'\uFEFF'+lines.map(l=>l.map(q).join(';')).join('\r\n'),
+    copy:lines.map(l=>l.map(v=>{let s=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(s))s="'"+s;return s.replace(/[\t\r\n]+/g,' ')}).join('\t')).join('\n')});
+};
+$('backup').onclick=()=>{const data=JSON.stringify(isDemo?{...S,demo:true}:S);openOut({title:'Bilgilerimi kaydet',filename:'kasa-yedek-'+today()+'.json',mime:'application/json',data,copy:data,backup:!isDemo})};
+function restore(text){
+  let o;try{o=JSON.parse(text.replace(/^\uFEFF/,'').trim())}catch(e){}
+  const bad=m=>{$('resErr').textContent=m;$('resErr').hidden=false};
+  if(!valid(o))return bad('Bu bir Kasa Kayıt Defteri yedeği değil ya da metin eksik.');
+  o.sites=o.sites.map(String);o.rows.forEach(r=>{r.id=String(r.id);r.type=String(r.type);r.date=String(r.date)});
+  ask(`Dosyada ${o.rows.length} turnuva, ${(o.cash||[]).length} cash game var. Bu defterdeki kayıtların yerine geçsin mi?`,'Getir',()=>{const demoFile=!!o.demo;delete o.demo;S=fix(o);perDoldur();isDemo=demoFile;if(!isDemo)save();$('res').close();render();toast('Bilgileriniz geldi')});
+}
+$('restore').onclick=()=>{$('resText').value='';$('resErr').hidden=true;$('res').showModal()};
+$('resPick').onclick=()=>$('file').click();
+$('resGo').onclick=()=>restore($('resText').value);
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(f)restore(await f.text())};
+
+/* ---- cash game, cashback, aylık karne ---- */
+const r2=n=>Math.round(n*100)/100;
+const floor2=n=>Math.floor(n*100+1e-6)/100;
+const cp=c=>c.out-c.buy;
+const extra=f=>S.cash.filter(f).reduce((a,c)=>a+cp(c),0)+S.backs.filter(f).reduce((a,c)=>a+c.amt,0);
+const stakeName=s=>'$'+fmt(s.sb)+' / $'+fmt(s.bb);
+const full=s=>r2(s.bb*100);
+function summary(){
+  const now=S.rows.filter(r=>!r.o).map(r=>({r,v:stats([r]).profit})),m=today().slice(0,7);
+  const tour=stats(S.rows.filter(r=>eff(r).startsWith(m))),cash=S.cash.filter(c=>c.date.startsWith(m)).reduce((a,c)=>a+cp(c),0),back=S.backs.filter(b=>b.date.startsWith(m)).reduce((a,b)=>a+b.amt,0);
+  cardText=['Kasa Kayıt Defteri · '+dm(m).replace('.','/')+' karnesi','Turnuva sayısı: '+tour.n,'Turnuva kâr/zarar: '+signed(tour.profit),'Cash game kâr/zarar: '+signed(cash),'Cashback: '+money(back),'Ay toplamı: '+signed(tour.profit+cash+back)].join('\n');
+  $('card').innerHTML=`<div style="white-space:pre-line">${esc(cardText)}</div><button id="cardCopy" style="margin-top:8px">Karneyi kopyala</button>`;
+  const grp=(title,key)=>{const g=new Map();now.forEach(e=>{const k=key(e.r);if(k)g.set(k,[...(g.get(k)||[]),e])});
+    return `<div class="gh">${title}</div>`+[...g].map(([k,a])=>[k,a.reduce((x,e)=>x+e.v,0),a.length]).sort((a,b)=>b[1]-a[1]).map(([k,v,n])=>`<div class="ln"><span>${esc(k)} · ${n} turnuva${n<20?' <small>(az veri)</small>':''}</span><b class="${cls(v)}">${signed(v)}</b></div>`).join('')};
+  $('where').innerHTML=now.length?grp('Buy-in',r=>money(r.buy))+grp('Katılım',r=>!r.players?'':r.players<100?'100 kişiden az':r.players<300?'100–299 kişi':'300 kişi ve üstü')+grp('Saat',r=>!r.time?'':['Gece 00–06','Sabah 06–12','Öğlen 12–18','Akşam 18–24'][Math.floor(parseInt(r.time)/6)]):'<div class="empty">Henüz turnuva yok.</div>';
+}
+let cardText='';
+/* cash game */
+function cashRender(mine){
+  $('cashCols').innerHTML=S.stakes.slice().sort((a,b)=>a.bb-b.bb||a.sb-b.sb).map(s=>{
+    const a=S.cash.filter(c=>c.stake===s.id&&mine(c)&&inPeriod(c.date)),net=a.reduce((x,c)=>x+cp(c),0);
+    return `<div class="tr1"><b class="ad">${stakeName(s)}</b><span class="nk">${a.length?a.length+' oturuş':'oynanmadı'}</span><b class="kz ${cls(net)}">${a.length?signed(net):'–'}</b><span class="bt"><button class="kyt" data-cac="${s.id}"${a.length?'':' disabled'}>Kayıtlar</button><button data-cadd="${s.id}">+ Ekle</button><button class="sil" data-sdrop="${s.id}">Sil</button></span></div>`;
+  }).join('')+(()=>{const a=S.backs.filter(c=>mine(c)&&inPeriod(c.date)),n=a.reduce((x,c)=>x+c.amt,0);return `<div class="tr1"><b class="ad">Cashback</b><span class="nk">${a.length?a.length+' kez':'yok'}</span><b class="kz ${cls(n)}">${a.length?signed(n):'–'}</b><span class="bt"><button class="kyt" data-bac="1"${a.length?'':' disabled'}>Kayıtlar</button><button data-badd="1">+ Ekle</button><span class="bos"></span></span></div>`})()+'<button class="main" id="stakeBtn" style="margin:12px 0 4px">+ Masa ekle</button>';
+}
+let masaDoldur=()=>{};
+$('cStk').onchange=()=>{if($('cStk').value==='__new'){$('cStk').value=cStake;$('sForm').reset();return $('sDlg').showModal()}cStake=$('cStk').value;const k=S.stakes.find(x=>x.id===$('cStk').value);if(!cId&&k)$('cBuy').value=fmt(full(k))};
+let cId=null,cStake=null;
+function openCash(stake,c,gun){
+  if(!S.stakes.length){$('sForm').reset();$('sDlg').showModal();return toast('Önce oynadığın masayı ekle.')}
+  cStake=stake;cId=c?c.id:null;const s=S.stakes.find(x=>x.id===stake);
+  $('cForm').reset();$('cTitle').textContent=c?'Cash game düzelt':'Cash game ekle';masaDoldur=()=>$('cStk').innerHTML=S.stakes.slice().sort((a,b)=>a.bb-b.bb||a.sb-b.sb).map(k=>`<option value="${esc(k.id)}">${stakeName(k)}</option>`).join('')+'<option value="__new">+ Başka masa aç…</option>';masaDoldur();$('cStk').value=stake;cStake=stake;$('cSite').innerHTML=siteOptions();$('cSite').value=c?c.site:(tab==='all'?0:tab);
+  $('cDate').value=c?c.date:gun||today();$('cTime').value=c?c.time:gun&&gun!==today()?'':stamp().t;$('cBuy').value=fmt(c?c.buy:full(s));$('cOut').value=c?fmt(c.out):'';$('cMin').value=c&&c.mins||'';
+  $('cErr').hidden=true;$('cDlg').showModal();
+}
+$('cForm').onsubmit=e=>{e.preventDefault();
+  const buy=num($('cBuy').value),out=num($('cOut').value),mins=count($('cMin').value);
+  if(!(buy>0)||!$('cOut').value.trim()||Number.isNaN(out)||Number.isNaN(mins)){$('cErr').textContent='Koyduğun ve kalktığın parayı rakamla yaz. Hepsini kaybettiysen 0 yaz.';$('cErr').hidden=false;return}
+  const yeni=!cId,c={id:cId||uid(),stake:$('cStk').value,site:+$('cSite').value,date:$('cDate').value||today(),time:$('cTime').value,buy,out,mins};
+  if(isDemo)real();
+  const i=S.cash.findIndex(x=>x.id===c.id);if(i>=0)S.cash[i]=c;else S.cash.push(c);
+  if(yeni){yeniId=c.id;gunAc(c.date)}
+  save();$('cDlg').close();render();toast('Kaydedildi');
+};
+$('sForm').onsubmit=e=>{e.preventDefault();const sb=num($('sSb').value),bb=num($('sBb').value);
+  if(!(sb>0&&bb>sb))return toast('Küçük ve büyük blindi yaz; büyük olan küçükten fazla olmalı.');
+  if(S.stakes.some(s=>s.sb===sb&&s.bb===bb))return toast('Bu masa zaten var.');
+  if(isDemo)real();const id=uid();S.stakes.push({id,sb,bb});save();$('sDlg').close();render();if($('cDlg').open){masaDoldur();$('cStk').value=id;$('cStk').onchange()}toast('Masa eklendi: '+stakeName({sb,bb}))};
+$('cashCols').onclick=e=>{const b=e.target.closest('button');if(!b)return;const {cadd,cedit,cdel,sdrop}=b.dataset;
+  if(b.id==='stakeBtn'){$('sForm').reset();return $('sDlg').showModal()}
+  if(b.dataset.cac)return kayitAc('cash',b.dataset.cac);
+  if(b.dataset.bac)return kayitAc('cb');
+  if(b.dataset.badd)return cbAc();
+  if(cadd)openCash(cadd);
+  if(cedit){const c=S.cash.find(x=>x.id===cedit);openCash(c.stake,c)}
+  if(cdel)ask('Bu oturuş silinsin mi?','Sil',()=>{S.cash=S.cash.filter(x=>x.id!==cdel);if(!isDemo)save();render()});
+  if(sdrop){const k=S.stakes.find(x=>x.id===sdrop),n=S.cash.filter(c=>c.stake===sdrop).length;ask(`${stakeName(k)} masası silinsin mi?${n?' Bütün sitelerde bu masada '+n+' oturuş var; onlar da silinir.':''}`,n?n+' oturuşla birlikte sil':'Sil',()=>{S.stakes=S.stakes.filter(x=>x.id!==sdrop);S.cash=S.cash.filter(c=>c.stake!==sdrop);save();render()})}
+};
+$('bForm').onsubmit=e=>{e.preventDefault();const amt=num($('bAmt').value);if(!(amt>0))return toast('Tutarı rakamla yaz.');
+  if(isDemo)real();S.backs.push({id:uid(),site:+$('bSite').value,amt,date:$('bDate').value||today()});save();$('bDlg').close();render();toast('Cashback eklendi')};
+$('card').onclick=async e=>{if(e.target.id!=='cardCopy')return;try{await navigator.clipboard.writeText(cardText);toast('Kopyalandı')}catch(x){toast('Kopyalanamadı; yazıyı seçip kopyalayın.')}};
+
+if(!S.cash){S.cash=[];S.backs=[]}
+render();bkInfo();
+})();
+</script>
+
+</body></html>

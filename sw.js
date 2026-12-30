@@ -1,0 +1,6 @@
+const AD='kasa-27a',LISTE=["/tr/", "/en/", "/tr/manifest.webmanifest", "/en/manifest.webmanifest", "/font/font.css", "/icon/192.png", "/font/barlow-condensed-latin-600-normal.woff2", "/font/barlow-condensed-latin-700-normal.woff2", "/font/barlow-condensed-latin-ext-600-normal.woff2", "/font/barlow-condensed-latin-ext-700-normal.woff2", "/font/barlow-latin-400-normal.woff2", "/font/barlow-latin-500-normal.woff2", "/font/barlow-latin-600-normal.woff2", "/font/barlow-latin-ext-400-normal.woff2", "/font/barlow-latin-ext-500-normal.woff2", "/font/barlow-latin-ext-600-normal.woff2", "/lib/pdf.min.js", "/lib/pdf.worker.min.js", "/lib/xlsx.full.min.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(AD).then(c=>c.addAll(LISTE)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==AD).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
+if(r.mode==='navigate'){e.respondWith(fetch(r).then(y=>{if(y.ok&&!y.redirected){const k=y.clone();caches.open(AD).then(c=>c.put(u.pathname,k))}return y}).catch(()=>caches.match(u.pathname.startsWith('/tr')?'/tr/':'/en/')));return}
+e.respondWith(caches.match(r,{ignoreSearch:true}).then(c=>c||fetch(r)))});
