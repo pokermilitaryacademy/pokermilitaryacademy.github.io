@@ -1,0 +1,26 @@
+name: Uygulamayi yukle
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/yukle.yml']
+permissions:
+  contents: write
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dosyalari al
+        run: |
+          set -e
+          for f in en/index.html en/manifest.webmanifest font/barlow-condensed-latin-600-normal.woff2 font/barlow-condensed-latin-700-normal.woff2 font/barlow-condensed-latin-ext-600-normal.woff2 font/barlow-condensed-latin-ext-700-normal.woff2 font/barlow-latin-400-normal.woff2 font/barlow-latin-500-normal.woff2 font/barlow-latin-600-normal.woff2 font/barlow-latin-ext-400-normal.woff2 font/barlow-latin-ext-500-normal.woff2 font/barlow-latin-ext-600-normal.woff2 font/font.css icon/180.png icon/192.png icon/512.png icon/maske.png index.html lib/pdf.min.js lib/pdf.worker.min.js lib/xlsx.full.min.js sw.js tr/index.html tr/manifest.webmanifest; do
+            mkdir -p "$(dirname "$f")"
+            u="${f%index.html}"
+            curl -fsSL "https://free-poker-bankroll-tracker.pages.dev/$u" -o "$f"
+          done
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Poker Bankroll Tracker" || true
+          git push
