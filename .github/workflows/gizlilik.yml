@@ -1,0 +1,43 @@
+name: Gizlilik ekle
+on:
+  push:
+    paths: ['.github/workflows/gizlilik.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  gizlilik:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          cat > /tmp/y.py <<'P'
+          import re
+          T={'tr':('Gizlilik','Kapat','Yalnız sayfayı açan ve yükleyen sayısını sayarız. Kayıtların cihazından çıkmaz.',
+           [('Kayıtların sende.','Yazdığın oyunlar ve kazançlar yalnız kendi cihazında durur. Bize gelmez, kimseye gönderilmez.'),
+            ('Yalnız sayı tutarız.','Sayfayı kaç kişinin açtığını, yükleme düğmesine bastığını ve yüklediğini sayarız. Adını ya da e-postanı istemeyiz. Sayım için Abacus adlı ücretsiz bir sayaç kullanırız.'),
+            ('Üyelik yok, reklam yok.','')]),
+          'en':('Privacy','Close','We only count visits and installs. Your records never leave your device.',
+           [('Your records stay with you.','The games and results you enter are kept only on your own device. They are never sent to us or to anyone else.'),
+            ('We only keep a count.','We count how many people open the page, press the install button and install the app. We never ask for your name or email. The counting is done by a free service called Abacus.'),
+            ('No sign-up, no ads.','')])}
+          for d,(ad,kapat,eski,m) in T.items():
+              p=d+'/index.html';s=open(p,encoding='utf-8',newline='').read()
+              n='\n  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">'+eski+'</p>'
+              assert s.count(n)==1;s=s.replace(n,'')
+              i=s.index('<dialog id="menu">');j=s.index('</dialog>',i);k=s.rindex('<div class="row" style="justify-content:flex-end">',i,j)
+              a='<div class="row" style="justify-content:flex-end">'
+              s=s[:k]+'<div class="row" style="justify-content:space-between;align-items:center"><button type="button" id="gizBtn" style="background:none;border:0;padding:10px 4px;min-height:0;font-size:14px;font-weight:400;color:var(--soft);text-decoration:underline" onclick="document.getElementById(\'menu\').close();document.getElementById(\'gizDlg\').showModal()">'+ad+'</button>'+s[k+len(a):]
+              j=s.index('</dialog>',i)+9
+              s=s[:j]+'\n<dialog id="gizDlg"><h2 style="margin:0 0 10px">'+ad+'</h2>'+''.join('<p style="margin:0 0 12px"><b>'+x+'</b>'+(' '+y if y else '')+'</p>' for x,y in m)+'<div class="row" style="justify-content:flex-end"><button class="main" data-close>'+kapat+'</button></div></dialog>'+s[j:]
+              open(p,'w',encoding='utf-8',newline='').write(s)
+          P
+          python3 /tmp/y.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Gizlilik yazisi"
+          git push
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
