@@ -1,0 +1,41 @@
+name: Sayac ekle
+on:
+  push:
+    paths: ['.github/workflows/sayac.yml']
+permissions:
+  contents: write
+  pages: write
+jobs:
+  sayac:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          cat > /tmp/y.py <<'P'
+          N={'tr':'Yalnız sayfayı açan ve yükleyen sayısını sayarız. Kayıtların cihazından çıkmaz.','en':'We only count visits and installs. Your records never leave your device.'}
+          for d in N:
+              p=d+'/index.html';s=open(p,encoding='utf-8',newline='').read()
+              def r(a,b):
+                  global s
+                  assert s.count(a)==1,(d,a,s.count(a))
+                  s=s.replace(a,b)
+              r("if(app)return;let ev=null","""const say=ad=>{try{if(navigator.webdriver||localStorage.getItem('say-'+ad))return;localStorage.setItem('say-'+ad,'1');fetch('https://abacus.jasoncameron.dev/hit/pokermilitaryacademy.github.io/%s-'+ad,{mode:'no-cors',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}catch(e){}};
+          const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+          if(app){if(ios)say('alan');return}
+          say('giren');let ev=null"""%d)
+              r("if(!ev)return;ev.prompt()","if(!ev)return;say('tiklayan');ev.prompt()")
+              r("addEventListener('appinstalled',()=>{","addEventListener('appinstalled',()=>{say('alan');")
+              i=s.index('<dialog id="kilDlg">');j=s.index('</ol>',i)+5
+              assert j<s.index('</dialog>',i)
+              s=s[:j]+'\n  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">'+N[d]+'</p>'+s[j:]
+              open(p,'w',encoding='utf-8',newline='').write(s)
+          P
+          python3 /tmp/y.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Ziyaret ve yukleme sayaci"
+          git push
+          gh api -X POST repos/${{ github.repository }}/pages/builds || true
