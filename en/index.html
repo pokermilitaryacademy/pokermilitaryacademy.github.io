@@ -188,8 +188,9 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
   <p class="nt" id="lastBk"></p>
   <p class="nt" id="autoInfo"></p>
   <p class="nt">Your records are kept in this browser on this device. If you clear the browser data, they are lost, so press “Save my data” every day. Enter amounts in dollars ($).</p>
-  <div class="row" style="justify-content:flex-end"><button class="main" data-close>Close</button></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><button type="button" id="gizBtn" style="background:none;border:0;padding:10px 4px;min-height:0;font-size:14px;font-weight:400;color:var(--soft);text-decoration:underline" onclick="document.getElementById('menu').close();document.getElementById('gizDlg').showModal()">Privacy</button><button class="main" data-close>Close</button></div>
 </dialog>
+<dialog id="gizDlg"><h2 style="margin:0 0 10px">Privacy</h2><p style="margin:0 0 12px"><b>Your records stay with you.</b> The games and results you enter are kept only on your own device. They are never sent to us or to anyone else.</p><p style="margin:0 0 12px"><b>We only keep a count.</b> We count how many people open the page, press the install button and install the app. We never ask for your name or email. The counting is done by a free service called Abacus.</p><p style="margin:0 0 12px"><b>No sign-up, no ads.</b></p><div class="row" style="justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
 <dialog id="kilDlg"><h2 style="margin:0 0 10px">How to use</h2>
   <ol class="kil">
     <li><b>Choose a site.</b> Press the site you play on at the top. Use the pencil (✎) to change its name.</li>
@@ -202,7 +203,6 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
     <li><b>Keep your data safe.</b> Always open the tracker in the same browser. If you clear the browser's site data, your records are deleted too. Every day, when you finish playing, press “Save my data” and keep the downloaded file.</li>
     <li><b>When a new version comes out.</b> Press “Save my data” in the old one, then “Get my data from the old version” in the new one.</li>
   </ol>
-  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">We only count visits and installs. Your records never leave your device.</p>
   <div class="row" style="justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
 <dialog id="turDlg"><h2 style="margin:0 0 10px">Tournament types</h2><div id="packs"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>
 <dialog id="nakitDlg"><h2 style="margin:0 0 10px">Cash games</h2><div id="cashCols"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Close</button></div></dialog>

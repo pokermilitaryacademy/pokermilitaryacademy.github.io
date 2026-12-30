@@ -188,8 +188,9 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
   <p class="nt" id="lastBk"></p>
   <p class="nt" id="autoInfo"></p>
   <p class="nt">Kayıtlar bu cihazın bu tarayıcısında durur. Tarayıcı verilerini silerseniz gider; her gün “Bilgilerimi kaydet”e basın. Tutarlar dolar ($) olarak girilir.</p>
-  <div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div>
+  <div class="row" style="justify-content:space-between;align-items:center"><button type="button" id="gizBtn" style="background:none;border:0;padding:10px 4px;min-height:0;font-size:14px;font-weight:400;color:var(--soft);text-decoration:underline" onclick="document.getElementById('menu').close();document.getElementById('gizDlg').showModal()">Gizlilik</button><button class="main" data-close>Kapat</button></div>
 </dialog>
+<dialog id="gizDlg"><h2 style="margin:0 0 10px">Gizlilik</h2><p style="margin:0 0 12px"><b>Kayıtların sende.</b> Yazdığın oyunlar ve kazançlar yalnız kendi cihazında durur. Bize gelmez, kimseye gönderilmez.</p><p style="margin:0 0 12px"><b>Yalnız sayı tutarız.</b> Sayfayı kaç kişinin açtığını, yükleme düğmesine bastığını ve yüklediğini sayarız. Adını ya da e-postanı istemeyiz. Sayım için Abacus adlı ücretsiz bir sayaç kullanırız.</p><p style="margin:0 0 12px"><b>Üyelik yok, reklam yok.</b></p><div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
 <dialog id="kilDlg"><h2 style="margin:0 0 10px">Nasıl kullanılır?</h2>
   <ol class="kil">
     <li><b>Site seç.</b> Üstten oynadığınız siteye basın. Adını kalem (✎) ile değiştirebilirsiniz.</li>
@@ -202,7 +203,6 @@ body>h2,section>h2,section>details>summary{background:var(--ink);color:var(--bg)
     <li><b>Bilgilerini koru.</b> Defteri hep aynı tarayıcıda açın. Tarayıcının site verilerini silerseniz kayıtlar da silinir. Her gün oyununuz bitince “Bilgilerimi kaydet”e basın, inen dosya sizde dursun.</li>
     <li><b>Yeni sürüm çıkınca.</b> Eskisinde “Bilgilerimi kaydet”, yenisinde “Eski sürümden bilgilerimi getir”.</li>
   </ol>
-  <p style="margin:10px 0 14px;font-size:13px;color:var(--soft)">Yalnız sayfayı açan ve yükleyen sayısını sayarız. Kayıtların cihazından çıkmaz.</p>
   <div class="row" style="justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
 <dialog id="turDlg"><h2 style="margin:0 0 10px">Turnuva türleri</h2><div id="packs"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
 <dialog id="nakitDlg"><h2 style="margin:0 0 10px">Cash game (nakit)</h2><div id="cashCols"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="main" data-close>Kapat</button></div></dialog>
